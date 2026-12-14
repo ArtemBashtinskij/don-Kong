@@ -22,3 +22,27 @@ jobs:
           name: DonKong-Windows-x64
           path: dist/DonKong.exe
           if-no-files-found: error
+
+  save-exe:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/windows-exe'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: DonKong-Windows-x64
+          path: dist
+      - name: Save first tested Windows build
+        shell: bash
+        run: |
+          if git ls-files --error-unmatch DonKong.exe >/dev/null 2>&1; then exit 0; fi
+          cp dist/DonKong.exe DonKong.exe
+          sha256sum DonKong.exe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add DonKong.exe
+          git commit -m "Добавить проверенную сборку DonKong.exe для Windows x64"
+          git push origin HEAD:windows-exe
