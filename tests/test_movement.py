@@ -18,7 +18,8 @@ class MovementTests(unittest.TestCase):
         pygame.init()
         pygame.display.set_mode((800, 600))
 
-    def test_jump_frames(self):
+    @patch("views.player.custom_sprite", return_value=None)
+    def test_jump_frames(self, _sprite):
         player = Player(40, 60)
         player.on_ground = False
         frames = []
@@ -28,7 +29,8 @@ class MovementTests(unittest.TestCase):
             frames.append(pygame.image.tobytes(frame, "RGB"))
         self.assertNotEqual(*frames)
 
-    def test_cat_animation(self):
+    @patch("checkpoint_cat.custom_sprite", return_value=None)
+    def test_cat_animation(self, _sprite):
         frames = []
         for time in (0, 0.5):
             frame = pygame.Surface((64, 64), pygame.SRCALPHA)

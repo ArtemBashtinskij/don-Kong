@@ -3,10 +3,15 @@
 import math
 
 import pygame
+from assets import custom_sprite
 
 
 def draw_cat(surface: pygame.Surface, x: int, y: int, time: float) -> None:
     """Рисует кошку в экранных координатах относительно лап."""
+    sprite = custom_sprite("cat.png", (36, 28))
+    if sprite is not None:
+        surface.blit(sprite, sprite.get_rect(midbottom=(x, y)))
+        return
     fur = (239, 137, 62)
     cream = (255, 230, 177)
     dark = (52, 33, 48)

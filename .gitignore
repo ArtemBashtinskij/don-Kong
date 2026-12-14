@@ -224,3 +224,9 @@ settings.json
 
 results/session_*.json
 results/session_*.tmp
+
+/custom/*
+!/custom/README.md
+!/custom/music/
+/custom/music/*
+!/custom/music/.gitkeep

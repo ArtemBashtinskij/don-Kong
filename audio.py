@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import math
 import random
 from array import array
@@ -36,7 +37,7 @@ class Audio:
             return
 
         self.sounds = self._build_sounds()
-        self.music = self._build_music()
+        self.music = self._local_track() or self._build_music()
         self.apply_settings()
 
     # ------------------------------------------------------------------ synth
@@ -205,43 +206,53 @@ class Audio:
         bank["laugh"] = self._frames(self._laugh())
         return bank
 
+    @staticmethod
+    def _local_track():
+        folder = Path(__file__).resolve().parent / "custom" / "music"
+        for stem in ("Smooth Criminal", "smooth_criminal"):
+            for ext in ("mp3", "ogg", "wav"):
+                path = folder / f"{stem}.{ext}"
+                try:
+                    if path.is_file():
+                        track = pygame.mixer.Sound(str(path))
+                        if track.get_length() > 0:
+                            return track
+                except (pygame.error, OSError, ValueError):
+                    continue
+        return None
+
     def _build_music(self) -> pygame.mixer.Sound | None:
-        """Мрачная чиптюн-тема в духе нуарного аркадного автомата."""
-        beat = 0.58
-        beats = 16
-        count = int(self.SAMPLE_RATE * beat * beats)
-        samples = [0.0] * count
+        """Ночная смена — четыре такта синкопированного баса и клавишных."""
+        step = round(self.SAMPLE_RATE * 60 / 116 / 4)
+        samples = [0.0] * (64 * step)
         rng = random.Random(11)
 
-        bass_notes = [73.42, 73.42, 87.31, 82.41, 65.41, 73.42, 98.0, 82.41]
-        melody = [293.66, 349.23, 392.0, 349.23, 293.66, 261.63, 293.66, 392.0,
-                  349.23, 293.66, 261.63, 233.08, 261.63, 293.66, 349.23, 392.0]
+        def mix(position, sound):
+            offset = position * step
+            for index, value in enumerate(sound):
+                samples[(offset + index) % len(samples)] += value
 
-        for index in range(count):
-            time = index / self.SAMPLE_RATE
-            beat_index = int(time / beat) % beats
-            into_beat = (time % beat) / beat
-            value = 0.0
-
-            # Мягкая басовая линия.
-            bass_frequency = bass_notes[beat_index // 2]
-            bass_phase = 2 * math.pi * bass_frequency * time
-            bass_env = max(0.0, 1.0 - into_beat * 0.9)
-            value += math.sin(bass_phase) * 0.18 * bass_env
-
-            # Редкая мелодия с «джазовой» задержкой на второй половине такта.
-            melody_frequency = melody[beat_index]
-            melody_phase = 2 * math.pi * melody_frequency * time
-            melody_env = max(0.0, math.sin(math.pi * min(1.0, into_beat * 1.4)))
-            value += math.sin(melody_phase) * 0.075 * melody_env
-            value += math.sin(melody_phase * 2) * 0.02 * melody_env
-
-            # Тихий щелчок метронома.
-            click_env = max(0.0, 1.0 - into_beat * 22.0)
-            if click_env > 0:
-                value += rng.uniform(-0.08, 0.08) * click_env
-
-            samples[index] = value
+        kick = self._glide(109, 38, 0.13)
+        snare = self._tone(189, 0.115, 0.08, "sine")
+        for i in range(len(snare)):
+            snare[i] += rng.uniform(-0.2, 0.2) * (1-i/len(snare))**3
+        tick = [rng.uniform(-0.065, 0.065) * (1-i/1400)**3 for i in range(1400)]
+        for bar, root in enumerate((55.0, 65.41, 49.0, 73.42)):
+            start = bar * 16
+            for beat in (0, 6, 8, 11):
+                mix(start + beat, kick)
+            for beat in (4, 12):
+                mix(start + beat, snare)
+            for beat in range(2, 16, 4):
+                mix(start + beat, tick)
+            for beat, interval in ((0, 0), (3, 12), (6, 7), (9, 0), (11, 12), (14, 7)):
+                freq = root * 2 ** (interval / 12)
+                mix(start + beat, self._tone(freq, 0.19, 0.19, "triangle"))
+            third = 3 if bar in (0, 3) else 4
+            for beat in (2, 10, 15):
+                for interval in (third, 7, 10 if bar == 3 else 12):
+                    freq = root * 4 * 2 ** (interval / 12)
+                    mix(start + beat, self._tone(freq, 0.105, 0.048, "sine"))
         return self._frames(samples)
 
     # ----------------------------------------------------------------- public

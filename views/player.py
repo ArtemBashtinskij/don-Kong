@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import pygame
+from assets import custom_sprite
 
 
 class PlayerView:
@@ -20,6 +21,15 @@ class PlayerView:
         shadow = pygame.Surface((30, 8), pygame.SRCALPHA)
         pygame.draw.ellipse(shadow, (0, 0, 0, 85), shadow.get_rect())
         surface.blit(shadow, (x - 15, y - 3))
+
+        pose = "climb" if self.climbing else "jump" if not self.on_ground else (
+            "walk" if self.walk_phase else "idle")
+        sprite = custom_sprite(f"player/{pose}.png", (32, 42)) or custom_sprite("player.png", (32, 42))
+        if sprite is not None:
+            if facing < 0:
+                sprite = pygame.transform.flip(sprite, True, False)
+            surface.blit(sprite, sprite.get_rect(midbottom=(x, y)))
+            return
 
         # Ноги и ботинки.
         if self.climbing:

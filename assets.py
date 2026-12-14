@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 import pygame
@@ -28,23 +29,50 @@ def font(size: int, bold: bool = False) -> pygame.font.Font:
     return cached
 
 
-def load_kong_sprite(filename: str, scale: int = 3) -> pygame.Surface:
-    """Загружает спрайт Kong и убирает темно-бирюзовый фон.
+CUSTOM = ROOT_DIR / "custom"
 
-    Спрайты нарисованы без альфа-канала, но с одинаковым цветом фона
-    (0, 45, 63). Он становится прозрачным, поэтому Kong нормально
-    смотрится на любом фоне.
-    """
-    path = SPRITES_DIR / "Kong" / filename
-    image = pygame.image.load(str(path)).convert()
-    background = (0, 45, 63)
-    image.set_colorkey(background)
-    if scale != 1:
-        image = pygame.transform.scale(
-            image, (image.get_width() * scale, image.get_height() * scale)
-        )
-        image.set_colorkey(background)
-    return image
+
+@lru_cache(maxsize=128)
+def custom_sprite(name: str, size: tuple[int, int]) -> pygame.Surface | None:
+    """PNG до 2048×2048. Размер и положение хитбокса остаются прежними."""
+    path = CUSTOM / name
+    try:
+        with path.open("rb") as file:
+            header = file.read(24)
+            if (header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR"
+                    or not all(0 < int.from_bytes(header[i:i+4], "big") <= 2048
+                               for i in (16, 20))):
+                return None
+            file.seek(0)
+            image = pygame.image.load(file, "sprite.png").convert_alpha()
+        if not image.get_bounding_rect():
+            return None
+        result = pygame.Surface(size, pygame.SRCALPHA)
+        target = image.get_rect().fit(result.get_rect())
+        target.midbottom = result.get_rect().midbottom
+        if not target.width or not target.height:
+            return None
+        result.blit(pygame.transform.smoothscale(image, target.size), target)
+        return result if result.get_bounding_rect() else None
+    except (OSError, pygame.error, ValueError):
+        return None
+
+
+def load_kong_sprite(filename: str, scale: int = 3) -> pygame.Surface:
+    size = 48 * scale, 36 * scale
+    replacement = custom_sprite(f"Kong/{filename}", size) or custom_sprite("kong.png", size)
+    if replacement is not None:
+        return replacement
+    for frame in (filename, "idle.png"):
+        try:
+            image = pygame.image.load(str(SPRITES_DIR / "Kong" / frame)).convert_alpha()
+            image.set_colorkey((0, 45, 63))
+            return pygame.transform.scale(image, size)
+        except (OSError, pygame.error, ValueError):
+            continue
+    fallback = pygame.Surface(size, pygame.SRCALPHA)
+    pygame.draw.ellipse(fallback, (126, 78, 64), fallback.get_rect())
+    return fallback
 
 
 def clamp(value: float, minimum: float, maximum: float) -> float:

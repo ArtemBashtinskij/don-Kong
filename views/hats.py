@@ -3,6 +3,7 @@ from game_config import HatDefinition
 
 import math
 import pygame
+from assets import custom_sprite
 from settings import HEIGHT
 _SPRITE_CACHE: dict[tuple[str, str], pygame.Surface] = {}
 
@@ -92,6 +93,8 @@ def hat_sprite(definition: HatDefinition, shape: str = "normal") -> pygame.Surfa
             surface = pygame.transform.smoothscale(surface, (69, 30))
             pygame.draw.line(surface, (28, 22, 25), (34, 12), (34, 28), 1)
             pygame.draw.line(surface, definition.highlight, (35, 14), (35, 24), 1)
+    surface = (custom_sprite(f"hats/{definition.key}.png", surface.get_size())
+               or custom_sprite("hat.png", surface.get_size()) or surface)
     _SPRITE_CACHE[cache_key] = surface
     return surface
 
