@@ -14,7 +14,7 @@ from array import array
 import pygame
 
 from settings import Settings
-from soundtrack import SOURCE, from_recording, split_music
+from soundtrack import SOURCE, from_recording, decode_music
 
 
 class Audio:
@@ -26,7 +26,6 @@ class Audio:
         self.sounds: dict[str, pygame.mixer.Sound] = {}
         self.music: pygame.mixer.Sound | None = None
         self._music_playing = False
-        self.loops = {}
 
         try:
             if pygame.mixer.get_init() is None:
@@ -39,11 +38,9 @@ class Audio:
 
         self.sounds = self._build_sounds()
         folder = Path(__file__).resolve().parent / "custom" / "music"
-        for name in ("selected.audio", SOURCE, "Smooth Criminal.mp3", "smooth_criminal.mp3"):
-            self.loops = from_recording(folder / name)
-            if self.loops:
-                break
-        self.music = self.loops.get("menu") or self._local_track() or self._build_music()
+        self.music = (from_recording(folder / "selected.audio")
+                      or from_recording(folder / SOURCE)
+                      or self._local_track() or self._build_music())
         self.apply_settings()
 
     # ------------------------------------------------------------------ synth
@@ -284,7 +281,7 @@ class Audio:
             return "Выберите MP3, OGG или WAV"
         try:
             data = source.read_bytes()
-            loops = split_music(data)
+            track = decode_music(data)
         except (OSError, pygame.error, ValueError, MemoryError):
             return "Не удалось открыть музыку. Нужно хотя бы 3 секунды звука."
         folder = Path(__file__).resolve().parent / "custom" / "music"
@@ -295,11 +292,12 @@ class Audio:
             temp.replace(folder / "selected.audio")
         except OSError:
             return "Не удалось сохранить файл в custom/music"
-        self.loops = loops
+        self.stop_music()
+        self.music = track
         self.scene_music(scene)
         if not self.settings.music_enabled:
             return "Трек добавлен. Включите музыку в настройках."
-        return "Музыка заменена   •   Три фрагмента готовы"
+        return "Музыка заменена"
 
     def scene_music(self, scene: str) -> None:
         if scene == "defeat":
@@ -307,18 +305,7 @@ class Audio:
             return
         if scene in ("game", "menu") and self.available:
             self.sounds["game_over"].stop()
-        if not self.loops:
-            if scene == "result":
-                self.stop_music()
-            else:
-                self.start_music()
-            return
-        track = self.loops[scene]
-        if self.music is not track:
-            if self._music_playing:
-                self.music.fadeout(180)
-                self._music_playing = False
-            self.music = track
+        # При переходе между экранами сохраняем позицию в записи.
         self.start_music()
 
     def start_music(self) -> None:

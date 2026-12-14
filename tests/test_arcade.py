@@ -1,4 +1,5 @@
-from array import array
+import io
+import wave
 import os
 import unittest
 from unittest.mock import Mock, patch, call
@@ -11,7 +12,8 @@ from app import App
 from assets import arcade
 from main import Window
 from settings import Settings
-from soundtrack import loop_pcm
+from audio import Audio
+from soundtrack import decode_music
 
 
 class ArcadeTests(unittest.TestCase):
@@ -65,14 +67,20 @@ class ArcadeTests(unittest.TestCase):
             self.assertTrue(settings.fullscreen)
             save.assert_called_once()
 
-    def test_crossfade_stereo(self):
-        raw = memoryview(array("h", range(200)))
-        clip = array("h", loop_pcm(raw, 100, 2, 0.1, 0.6, 0.1))
-        self.assertEqual(len(clip), 120)
-        self.assertEqual(list(clip[:2]), [140, 141])
-        self.assertEqual(list(clip[-2:]), [138, 139])
-        self.assertEqual(clip[20], 40)
+    def test_scene_changes_keep_playback_position(self):
+        audio = Audio(Settings(music_enabled=False))
+        self.addCleanup(audio.close)
+        audio.settings.music_enabled = True
+        audio.music = Mock()
+        for scene in ("menu", "game", "result", "menu"):
+            audio.scene_music(scene)
+        audio.music.play.assert_called_once_with(loops=-1, fade_ms=600)
+        audio.music.stop.assert_not_called()
 
     def test_short_recording(self):
+        data = io.BytesIO()
+        with wave.open(data, "wb") as file:
+            file.setparams((1, 2, 8000, 0, "NONE", "NONE"))
+            file.writeframes(bytes(16000))
         with self.assertRaises(ValueError):
-            loop_pcm(memoryview(array("h", [0]*10)), 100, 1, 0, 1)
+            decode_music(data.getvalue())

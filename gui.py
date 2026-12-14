@@ -1076,7 +1076,7 @@ class ControlsMenu:
         jump_score = self.config.jump_over_hat_score if self.config else 100
         draw_text(
             surface,
-            f"Прыжок над шляпой: +{jump_score}. Розы сохраняют прогресс.",
+            f"Шляпа, шипы, огонь: +{jump_score} за прыжок. Розы сохраняют прогресс.",
             12,
             (202, 196, 181),
             (goal_rect.x + 72, goal_rect.y + 34),
