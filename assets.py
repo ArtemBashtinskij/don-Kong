@@ -13,6 +13,15 @@ SPRITES_DIR = ROOT_DIR / "sprites"
 _FONT_CACHE: dict[tuple[int, bool], pygame.font.Font] = {}
 
 
+@lru_cache(maxsize=32)
+def arcade(size: int) -> pygame.font.Font:
+    """Press Start 2P, кириллица и латиница. Размер в пикселях."""
+    try:
+        return pygame.font.Font(str(ROOT_DIR / "fonts" / "PressStart2P-Regular.ttf"), size)
+    except (OSError, pygame.error):
+        return font(size, True)
+
+
 def font(size: int, bold: bool = False) -> pygame.font.Font:
     """Кэшированный шрифт с поддержкой кириллицы.
 

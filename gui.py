@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from assets import font, load_kong_sprite
+from assets import arcade, font, load_kong_sprite
 from game_config import GameConfig, HatDefinition
 from hats import EFFECT_NAMES, SHAPE_NAMES
 from views.hats import hat_sprite
@@ -47,13 +47,15 @@ def draw_text(
     shadow_offset: tuple[int, int] = (2, 2),
     alpha: int = 255,
 ) -> pygame.Rect:
-    image = font(size, bold).render(text, True, color)
+    display = bold and size >= 24
+    face = arcade(round(size * 0.79)) if display else font(size, bold)
+    image = face.render(text, not display, color)
     if alpha < 255:
         image.set_alpha(alpha)
     rect = image.get_rect()
     setattr(rect, anchor, pos)
     if shadow is not None:
-        shadow_image = font(size, bold).render(text, True, shadow)
+        shadow_image = face.render(text, not display, shadow)
         if alpha < 255:
             shadow_image.set_alpha(alpha)
         shadow_rect = shadow_image.get_rect()
@@ -81,7 +83,7 @@ def draw_alpha_rect(
         layer,
         (*color, alpha),
         layer.get_rect(),
-        width=border,
+        width=0,
         border_radius=radius,
     )
     if border and border_color is not None:
@@ -139,6 +141,21 @@ def draw_chevron(
     pygame.draw.lines(surface, color, False, points, 2)
 
 
+def tile(surface, rect, face, rim, depth):
+    """Ступенчатый контур кнопки и нижняя грань."""
+    x, y, w, h = rect
+    for dy, ink in ((3, depth), (0, rim)):
+        surface.fill(ink, (x + 4, y + dy, w - 8, h))
+        surface.fill(ink, (x, y + 4 + dy, w, h - 8))
+    surface.fill(face, (x + 5, y + 2, w - 10, h - 4))
+    surface.fill(face, (x + 2, y + 5, w - 4, h - 10))
+
+
+def pixel_text(surface, text, size, color, pos, anchor="midleft"):
+    image = arcade(size).render(text, False, color)
+    surface.blit(image, image.get_rect(**{anchor: pos}))
+
+
 def draw_menu_button(
     surface: pygame.Surface,
     rect: pygame.Rect,
@@ -149,63 +166,21 @@ def draw_menu_button(
     *,
     compact: bool = False,
 ) -> None:
-    hover_pulse = 0.5 + 0.5 * math.sin(time * 3.2 + index * 0.4)
     if selected:
-        glow = pygame.Surface((rect.width + 18, rect.height + 16), pygame.SRCALPHA)
-        pygame.draw.rect(
-            glow,
-            (*GOLD, int(30 + hover_pulse * 25)),
-            glow.get_rect(),
-            border_radius=10,
-        )
-        surface.blit(glow, (rect.x - 9, rect.y - 8))
-        pygame.draw.rect(surface, GOLD, rect, border_radius=5)
-        pygame.draw.rect(surface, GOLD_LIGHT, (rect.x, rect.y, rect.width, 2), border_radius=2)
-        text_color = INK
-        accent_color = RED_DARK
+        tile(surface, rect, "#ffcb59", "#fff2ad", "#bd552f")
+        ink, accent = "#16152d", "#9d362e"
     else:
-        draw_alpha_rect(
-            surface,
-            rect,
-            PANEL_LIGHT,
-            205,
-            radius=5,
-            border=1,
-            border_color=(65, 82, 96),
-        )
-        pygame.draw.rect(surface, (136, 93, 45), (rect.x, rect.y, 3, rect.height))
-        text_color = CREAM
-        accent_color = GOLD
-
-    text_size = 17 if compact else 20
-    draw_text(
-        surface,
-        label,
-        text_size,
-        text_color,
-        (rect.x + (20 if compact else 26), rect.centery),
-        anchor="midleft",
-        bold=selected,
-    )
-    # Номер и стрелка.
+        tile(surface, rect, "#17223d", "#395579", "#080e20")
+        ink, accent = "#e5edfc", "#79cfcf"
+    x, y = rect.x + 19, rect.centery
+    if selected:
+        x += round(2 * math.sin(time * 5))
+        pygame.draw.polygon(surface, accent, [(x-5,y-7),(x+5,y),(x-5,y+7)])
+    else:
+        surface.fill(accent, (x-3, y-3, 6, 6))
+    pixel_text(surface, label.upper(), 13 if compact else 15, ink, (rect.x+39, y))
     if not compact:
-        draw_text(
-            surface,
-            f"{index + 1:02d}",
-            12,
-            accent_color if selected else MUTED,
-            (rect.right - 42, rect.centery),
-            anchor="midright",
-            bold=True,
-            alpha=180,
-        )
-    draw_chevron(
-        surface,
-        (rect.right - 20, rect.centery),
-        1,
-        accent_color,
-        size=4 if compact else 5,
-    )
+        pixel_text(surface, f"{index+1:02d}", 10, accent, (rect.right-18, y), "midright")
 
 
 _MINI_HAT_CACHE: dict[tuple[str, int, int], pygame.Surface] = {}
@@ -496,8 +471,8 @@ class MainMenu:
             "↑ / ↓  — выбор     Enter — подтвердить",
             13,
             MUTED,
-            (64, 570),
-            alpha=180,
+            (64, 547),
+            alpha=240,
         )
         draw_text(
             surface,
@@ -917,11 +892,10 @@ class SettingsMenu:
                 key = self.ROWS[index][0]
                 if key == "back":
                     return self._adjust(index, 1)
-                # Клик по левой стрелке уменьшает значение, по остальной строке —
-                # увеличивает/переключает.
-                if event.pos[0] < rect.right - 92:
-                    return self._adjust(index, -1)
-                return self._adjust(index, 1)
+                if event.pos[0] < rect.right - 220:
+                    return self._activate(index)
+                direction = -1 if event.pos[0] < rect.right - 110 else 1
+                return self._adjust(index, direction)
         return None
 
     # ---------------------------------------------------------------- drawing
@@ -959,64 +933,29 @@ class SettingsMenu:
         for index, (key, label) in enumerate(self.ROWS):
             rect = self.row_rects[index]
             selected = index == self.selected
-            if selected:
-                draw_alpha_rect(
-                    surface,
-                    rect,
-                    (91, 70, 42),
-                    190,
-                    radius=5,
-                    border=1,
-                    border_color=GOLD_DARK,
-                )
-                pygame.draw.rect(surface, GOLD, (rect.x, rect.y + 4, 3, rect.height - 8))
-            else:
-                pygame.draw.line(
-                    surface,
-                    (39, 54, 68),
-                    (rect.left, rect.bottom),
-                    (rect.right, rect.bottom),
-                    1,
-                )
-
             if key == "back":
-                draw_text(
-                    surface,
-                    "←  " + label,
-                    16,
-                    GOLD if selected else CREAM,
-                    (rect.x + 16, rect.centery),
-                    anchor="midleft",
-                    bold=selected,
-                )
+                draw_menu_button(surface, rect, label, index, selected, self.time, compact=True)
                 continue
-
-            draw_text(
-                surface,
-                label,
-                16,
-                CREAM if selected else (195, 196, 188),
-                (rect.x + 16, rect.centery),
-                anchor="midleft",
-                bold=selected,
-            )
+            if selected:
+                tile(surface, rect, "#293454", "#ffcb59", "#9b5335")
+            else:
+                tile(surface, rect, "#151f36", "#2b405e", "#080e20")
+            y = rect.centery
+            ink = GOLD_LIGHT if selected else CREAM
+            accent = GOLD if selected else (116, 218, 210)
+            pixel_text(surface, label.upper(), 12, ink, (rect.x + 16, y))
+            center = rect.right - 110
+            surface.fill("#0a1227", (center - 80, y - 11, 160, 22))
             value = self._value(key)
-            draw_text(
-                surface,
-                value,
-                16,
-                GOLD_LIGHT if selected else (213, 194, 146),
-                (rect.right - 44, rect.centery),
-                anchor="midright",
-                bold=True,
-            )
-            draw_chevron(
-                surface,
-                (rect.right - 16, rect.centery),
-                1,
-                GOLD if selected else MUTED,
-                size=4,
-            )
+            if key in {"volume", "music_volume"}:
+                for bar in range(10):
+                    lit = bar < round(getattr(self.settings, key) * 10)
+                    surface.fill(accent if lit else "#303b57", (center-72+bar*9, y-5, 6, 10))
+                pixel_text(surface, value, 11, ink, (center+70, y), "midright")
+            else:
+                pixel_text(surface, value, 11, accent, (center, y), "center")
+            for direction in (-1, 1):
+                draw_chevron(surface, (center + direction * 94, y), direction, accent, 4)
 
         draw_text(
             surface,

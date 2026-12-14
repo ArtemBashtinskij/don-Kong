@@ -34,7 +34,7 @@ class App:
         self.settings_menu = SettingsMenu(
             settings,
             self.backdrop,
-            self._settings_changed,
+            self.settings_changed,
             audio.play,
         )
         self.controls_menu = ControlsMenu(self.backdrop, audio.play, self.config)
@@ -45,6 +45,8 @@ class App:
         self.pause_menu = PauseMenu(audio.play)
         self.hud = HUD(self.config)
 
+        self.message = ""
+        self.message_time = 0.0
         self.mode = "title"
         self.game: Game | None = None
         self.paused = False
@@ -54,6 +56,7 @@ class App:
     # ------------------------------------------------------------------ сцены
     def start_game(self) -> None:
         self.result_saved = False
+        self.audio.scene_music("game")
         self.game = Game(self.settings, self.audio, self.config)
         self.mode = "game"
         self.paused = False
@@ -66,17 +69,28 @@ class App:
         self.paused = False
         self.end_menu = None
         self.end_delay = 0.0
-        self.audio.start_music()
+        self.audio.scene_music("menu")
 
-    def _settings_changed(self, key: str) -> None:
-        self.settings.save()
+    def settings_changed(self, key: str) -> None:
         if key in {"resolution", "fullscreen"}:
+            requested = self.settings.fullscreen
             self.window.apply_display()
+            if requested and not self.settings.fullscreen:
+                self.message = "Режим недоступен на этом экране. Включено окно."
+                self.message_time = 4.0
+        self.settings.save()
         if key in {"sound", "volume", "music", "music_volume"}:
             self.audio.apply_settings()
 
     # ----------------------------------------------------------------- events
     def handle_event(self, event: pygame.event.Event) -> None:
+        if event.type == pygame.DROPFILE:
+            scene = "menu" if self.game is None else "game"
+            if self.end_menu is not None:
+                scene = "result"
+            self.message = self.audio.import_recording(event.file, scene)
+            self.message_time = 4.0
+            return
         if self.mode == "title":
             if ((event.type == pygame.KEYDOWN and event.key in
                  (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE))
@@ -170,6 +184,7 @@ class App:
 
     # ----------------------------------------------------------------- update
     def update(self, dt: float) -> None:
+        self.message_time = max(0, self.message_time - dt)
         self.backdrop.update(dt)
 
         if self.mode == "menu":
@@ -206,7 +221,7 @@ class App:
                 self._save_finished_session()
             self.end_delay += dt
             if self.end_delay >= 0.75 and self.end_menu is None:
-                self.audio.stop_music()
+                self.audio.scene_music("result")
                 from gui import EndMenu
                 self.end_menu = EndMenu(
                     won=self.game.state == "won",
@@ -244,6 +259,13 @@ class App:
 
     # ------------------------------------------------------------------ render
     def draw(self, surface: pygame.Surface) -> None:
+        self._draw_scene(surface)
+        if self.message_time:
+            from gui import draw_text, tile, CREAM
+            tile(surface, pygame.Rect(88, 12, 624, 36), "#142034", "#79cfcf", "#080e20")
+            draw_text(surface, self.message, 16, CREAM, (400, 30), anchor="center", bold=True)
+
+    def _draw_scene(self, surface: pygame.Surface) -> None:
         if self.mode == "title":
             from views.skyline import title_screen
             title_screen(surface, self.backdrop.time)

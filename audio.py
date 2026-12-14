@@ -15,6 +15,7 @@ from array import array
 import pygame
 
 from settings import Settings
+from soundtrack import SOURCE, from_recording
 
 
 class Audio:
@@ -26,6 +27,7 @@ class Audio:
         self.sounds: dict[str, pygame.mixer.Sound] = {}
         self.music: pygame.mixer.Sound | None = None
         self._music_playing = False
+        self.loops = {}
 
         try:
             if pygame.mixer.get_init() is None:
@@ -37,7 +39,12 @@ class Audio:
             return
 
         self.sounds = self._build_sounds()
-        self.music = self._local_track() or self._build_music()
+        folder = Path(__file__).resolve().parent / "custom" / "music"
+        for name in (SOURCE, "Smooth Criminal.mp3", "smooth_criminal.mp3"):
+            self.loops = from_recording(folder / name)
+            if self.loops:
+                break
+        self.music = self.loops.get("menu") or self._local_track() or self._build_music()
         self.apply_settings()
 
     # ------------------------------------------------------------------ synth
@@ -264,6 +271,45 @@ class Audio:
             return
         sound.set_volume(self.settings.volume)
         sound.play()
+
+    def import_recording(self, filename: str, scene: str) -> str:
+        """Подключить исходный MP3, не перезаписывая существующие файлы."""
+        if not self.available:
+            return "Аудиоустройство недоступно"
+        source = Path(filename)
+        loops = from_recording(source)
+        if not loops:
+            return "Для нарезки нужен исходный MP3 Smooth Criminal"
+        target = Path(__file__).parent / "custom" / "music" / SOURCE
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            data = source.read_bytes()
+            if target.exists():
+                if target.read_bytes() != data:
+                    return "В папке музыки уже есть другой файл с этим именем"
+            else:
+                with target.open("xb") as file:
+                    file.write(data)
+        except OSError:
+            return "Не удалось сохранить файл в custom/music"
+        self.loops = loops
+        self.scene_music(scene)
+        return "Smooth Criminal   •   Три фрагмента готовы"
+
+    def scene_music(self, scene: str) -> None:
+        if not self.loops:
+            if scene == "result":
+                self.stop_music()
+            else:
+                self.start_music()
+            return
+        track = self.loops[scene]
+        if self.music is not track:
+            if self._music_playing:
+                self.music.fadeout(180)
+                self._music_playing = False
+            self.music = track
+        self.start_music()
 
     def start_music(self) -> None:
         if not self.available or self.music is None:

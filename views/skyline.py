@@ -5,7 +5,7 @@ import random
 
 import pygame
 
-from assets import font
+from assets import arcade, font
 
 
 @lru_cache(maxsize=3)
@@ -55,11 +55,13 @@ def scene(surface, time, theme):
 
 
 def label(surface, text, y, size, color, shadow=False):
-    image = font(size, True).render(text, True, color)
+    display = size >= 19
+    face = arcade(min(round(size * 0.81), 704 // len(text))) if display else font(size, True)
+    image = face.render(text, not display, color)
     rect = image.get_rect(center=(400, y))
     if shadow:
         for dy, ink in ((6, "#080d19"), (3, "#883732")):
-            surface.blit(font(size, True).render(text, True, ink), rect.move(0, dy))
+            surface.blit(face.render(text, not display, ink), rect.move(0, dy))
     surface.blit(image, rect)
 
 
@@ -76,6 +78,7 @@ def title_screen(surface, time):
     label(surface, "DON KONG", 278, 86, "#ffe8ac", True)
     label(surface, "Ш Л Я П Н А Я   Л И Х О Р А Д К А", 352, 19, "#fff0ce", True)
     label(surface, "Поднимись на 100 метров и забери золотую шляпу", 414, 16, "#c8e1eb")
-    pygame.draw.rect(surface, "#ffcb68", (240, 470, 320, 54), border_radius=8)
+    from gui import tile
+    tile(surface, pygame.Rect(228, 470, 344, 54), "#ffcb68", "#fff2ad", "#bd552f")
     label(surface, "ENTER   /   НАЧАТЬ", 497, 20, "#12172c")
     label(surface, "Пробел или щелчок мыши", 560, 14, "#a4bbcb")

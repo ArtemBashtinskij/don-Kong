@@ -37,18 +37,21 @@ class Window:
         pygame.display.set_caption(TITLE)
 
     def apply_display(self) -> None:
-        if self.settings.fullscreen:
+        size = self.settings.resolution_tuple
+        flags = pygame.FULLSCREEN if self.settings.fullscreen else 0
+        try:
+            self.screen = pygame.display.set_mode(size, flags)
+            if flags and self.screen.get_size() != size:
+                # Некоторые драйверы молча подставляют разрешение рабочего стола.
+                self.screen = pygame.display.set_mode(size)
+                self.settings.fullscreen = False
+        except pygame.error:
+            self.settings.fullscreen = False
             try:
-                self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+                self.screen = pygame.display.set_mode(size)
             except pygame.error:
-                self.screen = pygame.display.set_mode(
-                    self.settings.resolution_tuple, pygame.FULLSCREEN
-                )
-        else:
-            try:
-                self.screen = pygame.display.set_mode(self.settings.resolution_tuple)
-            except pygame.error:
-                self.screen = pygame.display.set_mode((800, 600))
+                self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+                self.settings.resolution = f"{WIDTH}x{HEIGHT}"
         self._update_transform()
 
     def _update_transform(self) -> None:
@@ -156,6 +159,10 @@ def main() -> None:
                     running = False
                     break
 
+                if event.type == pygame.WINDOWSIZECHANGED:
+                    window._update_transform()
+                    continue
+
                 if event.type == pygame.KEYDOWN:
                     is_f11 = event.key == pygame.K_F11
                     is_alt_enter = event.key in (
@@ -164,8 +171,7 @@ def main() -> None:
                     ) and bool(event.mod & pygame.KMOD_ALT)
                     if is_f11 or is_alt_enter:
                         settings.fullscreen = not settings.fullscreen
-                        window.apply_display()
-                        settings.save()
+                        app.settings_changed("fullscreen")
                         continue
 
                 app.handle_event(window.map_event(event))
