@@ -1296,7 +1296,6 @@ class EndMenu:
             ("Главное меню", "menu"),
             ("Выход", "quit"),
         )
-        self.panel = pygame.Rect(170, 74, 460, 450)
         self.rects = [
             pygame.Rect(216, 356 + index * 48, 368, 40)
             for index in range(len(self.LABELS))
@@ -1333,138 +1332,26 @@ class EndMenu:
         return None
 
     def draw(self, surface: pygame.Surface) -> None:
-        veil = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-        veil.fill((2, 6, 11, 196))
-        surface.blit(veil, (0, 0))
-
-        if self.won:
-            # Золотые лучи победы, медленно вращающиеся за панелью.
-            rays = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-            for index in range(18):
-                angle = self.time * 0.18 + index * (math.tau / 18)
-                inner = 210
-                outer = 420
-                start = (
-                    self.panel.centerx + math.cos(angle) * inner,
-                    self.panel.centery + math.sin(angle) * inner,
-                )
-                end = (
-                    self.panel.centerx + math.cos(angle) * outer,
-                    self.panel.centery + math.sin(angle) * outer,
-                )
-                pygame.draw.line(rays, (*GOLD, 18), start, end, 18)
-            surface.blit(rays, (0, 0))
-
-        draw_panel(surface, self.panel, alpha=248)
-        title = "ПОБЕДА!" if self.won else "ИГРА ОКОНЧЕНА"
-        title_color = GOLD if self.won else RED
-        draw_text(
-            surface,
-            title,
-            41,
-            title_color,
-            (self.panel.centerx, 94),
-            anchor="midtop",
-            bold=True,
-            shadow=(37, 13, 18) if self.won else (54, 12, 18),
-            shadow_offset=(3, 3),
-        )
-
-        if self.won:
-            glow = pygame.Surface((180, 110), pygame.SRCALPHA)
-            pulse = 0.5 + 0.5 * math.sin(self.time * 3.0)
-            pygame.draw.ellipse(
-                glow,
-                (*GOLD, int(22 + pulse * 12)),
-                glow.get_rect(),
-            )
-            surface.blit(glow, (self.panel.centerx - 90, 125))
-            draw_golden_hat(surface, self.panel.centerx, 178, 1.25)
-        else:
-            pygame.draw.circle(
-                surface, (64, 25, 31), (self.panel.centerx, 172), 35
-            )
-            pygame.draw.circle(
-                surface, RED_DARK, (self.panel.centerx, 172), 34, 2
-            )
-            draw_text(
-                surface,
-                "KONG",
-                18,
-                RED,
-                (self.panel.centerx, 172),
-                anchor="center",
-                bold=True,
-            )
-
-        subtitle = (
-            "Золотая шляпа твоя. Kong в ярости."
-            if self.won
-            else "Kong смеётся. Башня осталась непокорённой."
-        )
-        draw_text(
-            surface,
-            subtitle,
-            14,
-            CREAM if self.won else (213, 180, 176),
-            (self.panel.centerx, 214),
-            anchor="midtop",
-        )
-
-        draw_text(
-            surface,
-            "ИТОГОВЫЙ СЧЁТ",
-            9,
-            MUTED,
-            (self.panel.centerx, 244),
-            anchor="midtop",
-            bold=True,
-            alpha=190,
-        )
-        score_color = (
-            RED if self.score < 0 else (GOLD_LIGHT if self.won else CREAM)
-        )
-        draw_text(
-            surface,
-            f"{self.score:,}".replace(",", " "),
-            31,
-            score_color,
-            (self.panel.centerx, 257),
-            anchor="midtop",
-            bold=True,
-        )
-
-        pygame.draw.line(
-            surface,
-            GOLD_DARK,
-            (self.panel.left + 38, 304),
-            (self.panel.right - 38, 304),
-            1,
-        )
-        draw_text(
-            surface,
-            f"Разрушено шляп: {self.destroyed}   ·   Перепрыгнуто: {self.jumped}",
-            12,
-            (200, 195, 178),
-            (self.panel.centerx, 315),
-            anchor="midtop",
-        )
-        draw_text(
-            surface,
-            f"Время: {self._format_time(self.elapsed)}   ·   "
-            f"Жизней: {max(0, self.lives)}   ·   "
-            f"Урон: {self.damage}   ·   "
-            f"Сложность: {DIFFICULTIES[self.difficulty]['label']}",
-            12,
-            MUTED,
-            (self.panel.centerx, 333),
-            anchor="midtop",
-        )
-        for index, (label, _) in enumerate(self.LABELS):
+        from views.skyline import label, scene
+        scene(surface, self.time, "won" if self.won else "lost")
+        accent = GOLD_LIGHT if self.won else (255, 142, 117)
+        pygame.draw.rect(surface, INK, (137, 55, 526, 490), border_radius=22)
+        pygame.draw.rect(surface, accent, (137, 55, 526, 490), 2, border_radius=22)
+        label(surface, "ВЕРШИНА ВЗЯТА" if self.won else "ИГРА ОКОНЧЕНА",
+              109, 39, accent, True)
+        label(surface, "Золотая шляпа твоя!" if self.won else "Башня ждёт новой попытки",
+              162, 16, CREAM)
+        label(surface, f"{self.score:,}".replace(",", " ") + " очков", 218, 37, CREAM)
+        label(surface, f"{self._format_time(self.elapsed)}   /   {DIFFICULTIES[self.difficulty]['label']}",
+              264, 16, accent)
+        label(surface, f"Разбито шляп   {self.destroyed}     •     Перепрыгнуто   {self.jumped}",
+              300, 15, CREAM)
+        label(surface, f"Жизни   {max(0,self.lives)}     •     Урон   {self.damage}", 325, 14, MUTED)
+        for index, (caption, _) in enumerate(self.LABELS):
             draw_menu_button(
                 surface,
                 self.rects[index],
-                label,
+                caption,
                 index,
                 index == self.selected,
                 self.time,

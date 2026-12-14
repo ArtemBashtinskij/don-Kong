@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import math
 import pygame
 
 from cli import apply_arguments, build_parser
@@ -75,7 +76,18 @@ class Window:
         if self.destination == (WIDTH, HEIGHT):
             self.screen.blit(canvas, self.offset)
         else:
-            scaled = pygame.transform.smoothscale(canvas, self.destination)
+            # Целый множитель сохраняет сетку пикселей. Для дробного
+            # сначала увеличиваем без размытия, затем фильтруем вниз.
+            factor = min(3, max(1, math.ceil(self.scale)))
+            source = canvas
+            if factor > 1:
+                size = WIDTH * factor, HEIGHT * factor
+                if getattr(self, "_pixel_size", None) != size:
+                    self._pixel_size = size
+                    self._pixels = pygame.Surface(size).convert()
+                source = pygame.transform.scale(canvas, size, self._pixels)
+            scaled = (source if source.get_size() == self.destination else
+                      pygame.transform.smoothscale(source, self.destination))
             self.screen.fill((0, 0, 0))
             self.screen.blit(scaled, self.offset)
         pygame.display.flip()

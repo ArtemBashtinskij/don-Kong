@@ -10,8 +10,8 @@ from settings import HEIGHT, WIDTH
 from assets import font
 from checkpoint_cat import draw_cat
 BEAM_THICKNESS = 12
-SKY_TOP = (5, 10, 21)
-SKY_BOTTOM = (25, 20, 31)
+SKY_TOP = (8, 13, 36)
+SKY_BOTTOM = (55, 37, 64)
 MOON_COLOR = (240, 210, 145)
 BEAM_FILL = (105, 46, 48)
 BEAM_INNER = (72, 31, 38)
@@ -56,6 +56,19 @@ class LevelView:
                 surface, (brightness, brightness, brightness), (x, y), radius
             )
 
+        # Дальний силуэт города на нижних этажах.
+        rng = random.Random(81)
+        for x in range(-10, WIDTH, 48):
+            roof = self.ground_y - rng.randrange(245, 465)
+            surface.fill("#161d39", (x, roof, 47, self.ground_y-roof))
+            surface.fill("#161d39", (x+7, roof-11, 30, 12))
+            if rng.random() < 0.5:
+                surface.fill("#161d39", (x+16, roof-56, 2, 47))
+                surface.fill("#d26968", (x+15, roof-56, 4, 3))
+            for y in range(roof+10, self.ground_y, 14):
+                for col in range(x+6, x+43, 9):
+                    if rng.random() < 0.32:
+                        surface.fill("#394368", (col, y, 4, 6))
         rng = random.Random(40)
         x = -25
         base_y = self.ground_y - 8
@@ -234,6 +247,7 @@ class LevelView:
             (x2 - 3, y2 + t // 2 + 4), (x1 + 3, y1 + t // 2 + 4),
         ])
         pygame.draw.line(surface, BEAM_TOP, (x1, y1), (x2, y2), 3)
+        pygame.draw.aaline(surface, (255, 227, 155), (x1, y1-1), (x2, y2-1))
         pygame.draw.line(
             surface, (153, 80, 66), (x1, y1 + t - 1), (x2, y2 + t - 1), 1
         )

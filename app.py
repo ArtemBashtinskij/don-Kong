@@ -45,7 +45,7 @@ class App:
         self.pause_menu = PauseMenu(audio.play)
         self.hud = HUD(self.config)
 
-        self.mode = "menu"
+        self.mode = "title"
         self.game: Game | None = None
         self.paused = False
         self.end_menu: EndMenu | None = None
@@ -77,6 +77,15 @@ class App:
 
     # ----------------------------------------------------------------- events
     def handle_event(self, event: pygame.event.Event) -> None:
+        if self.mode == "title":
+            if ((event.type == pygame.KEYDOWN and event.key in
+                 (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE))
+                    or (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1)):
+                self.audio.play("select")
+                self.mode = "menu"
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                self.quit_requested = True
+            return
         if self.mode == "menu":
             action = self.main_menu.handle_event(event)
             if action:
@@ -235,6 +244,10 @@ class App:
 
     # ------------------------------------------------------------------ render
     def draw(self, surface: pygame.Surface) -> None:
+        if self.mode == "title":
+            from views.skyline import title_screen
+            title_screen(surface, self.backdrop.time)
+            return
         if self.mode == "menu":
             self.main_menu.draw(surface)
             return
@@ -255,13 +268,14 @@ class App:
             surface.fill((5, 9, 15))
             return
 
+        if self.end_menu is not None:
+            self.end_menu.draw(surface)
+            return
         self.game.draw(surface)
         if self.game.state != "intro" and self.end_menu is None:
             self.hud.draw(surface, self.game)
         if self.paused:
             self.pause_menu.draw(surface)
-        elif self.end_menu is not None:
-            self.end_menu.draw(surface)
 
     def close(self) -> None:
         self.settings.save()
