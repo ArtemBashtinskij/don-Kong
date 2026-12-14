@@ -47,6 +47,7 @@ class App:
 
         self.message = ""
         self.message_time = 0.0
+        self.debug_menu = None
         self.mode = "title"
         self.game: Game | None = None
         self.paused = False
@@ -117,6 +118,16 @@ class App:
 
     # ----------------------------------------------------------------- events
     def handle_event(self, event: pygame.event.Event) -> None:
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
+            if self.debug_menu is None:
+                self._handle_global_action("debug")
+            else:
+                self.debug_menu = None
+            return
+        if self.debug_menu is not None:
+            if self.debug_menu.handle_event(event):
+                self.debug_menu = None
+            return
         if event.type == pygame.DROPFILE:
             scene = "menu" if self.game is None else "game"
             if self.end_menu is not None:
@@ -199,6 +210,9 @@ class App:
     def _handle_global_action(self, action: str) -> None:
         if action == "play" or action == "restart":
             self.start_game()
+        elif action == "debug":
+            from views.debug_menu import DebugMenu
+            self.debug_menu = DebugMenu(self.config)
         elif action == "settings":
             self.mode = "settings"
             self.settings_menu.reset()
@@ -219,6 +233,9 @@ class App:
 
     # ----------------------------------------------------------------- update
     def update(self, dt: float) -> None:
+        if self.debug_menu is not None:
+            self.debug_menu.update(dt)
+            return
         self.message_time = max(0, self.message_time - dt)
         self.backdrop.update(dt)
 
@@ -293,6 +310,9 @@ class App:
 
     # ------------------------------------------------------------------ render
     def draw(self, surface: pygame.Surface) -> None:
+        if self.debug_menu is not None:
+            self.debug_menu.draw(surface)
+            return
         self._draw_scene(surface)
         if self.message_time:
             from gui import draw_text, tile, CREAM

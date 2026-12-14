@@ -340,6 +340,7 @@ class MenuBackdrop:
 
 # ------------------------------------------------------------------ меню
 class MainMenu:
+    DEBUG_BUTTON = pygame.Rect(568, 535, 184, 34)
     LABELS = (
         ("Играть", "play"),
         ("Шляпы", "hats"),
@@ -378,6 +379,9 @@ class MainMenu:
                 self.dance = None
                 self.sound("select")
             return None
+        if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+                and self.DEBUG_BUTTON.collidepoint(event.pos)):
+            return "debug"
         if event.type == pygame.KEYDOWN:
             self.keys = (*self.keys, event.key)[-len(CODE):]
             if self.keys == CODE:
@@ -469,15 +473,8 @@ class MainMenu:
             (64, 547),
             alpha=240,
         )
-        draw_text(
-            surface,
-            "v0.2",
-            12,
-            MUTED,
-            (WIDTH - 40, 570),
-            anchor="topright",
-            alpha=150,
-        )
+        tile(surface, self.DEBUG_BUTTON, "#132642", "#508995", "#080e20")
+        pixel_text(surface, "F3  АНИМАЦИИ", 12, "#90eee0", self.DEBUG_BUTTON.center, "center")
 
 
 class CatalogMenu:

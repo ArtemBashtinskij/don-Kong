@@ -57,7 +57,7 @@ class GameView:
         self.hats.draw(surface, self.camera_y)
         self.player.draw(surface, self.camera_y)
         if self.player.stun_timer > 0:
-            self._draw_stun(surface, world_time)
+            self.draw_stun(surface, self.player, self.camera_y, world_time)
 
         # Эффекты способностей поверх игрока.
         if "steel_boots" in self.effects:
@@ -125,9 +125,10 @@ class GameView:
         surface.blit(label, (x, y))
         surface.blit(sublabel, ((WIDTH - sublabel.get_width()) // 2, y + 38))
 
-    def _draw_stun(self, surface: pygame.Surface, time: float) -> None:
-        x = round(self.player.x)
-        y = round(self.player.y - self.camera_y - 20)
+    @staticmethod
+    def draw_stun(surface: pygame.Surface, player, camera_y: float, time: float) -> None:
+        x = round(player.x)
+        y = round(player.y - camera_y - 20)
         for ring in range(2):
             points: list[tuple[int, int]] = []
             for index in range(9):
