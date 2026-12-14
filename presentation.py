@@ -1,8 +1,8 @@
 """Подключение необязательного пакета отображения."""
 from importlib import import_module
-from pathlib import Path
+from importlib.util import find_spec
 
-HAS_VIEWS = (Path(__file__).parent / "views" / "__init__.py").is_file()
+HAS_VIEWS = find_spec("views") is not None
 
 
 def view_class(module: str, name: str) -> type:

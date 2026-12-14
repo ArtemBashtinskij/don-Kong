@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from user_data import data_dir
 
 import pygame
 
@@ -38,7 +39,7 @@ def font(size: int, bold: bool = False) -> pygame.font.Font:
     return cached
 
 
-CUSTOM = ROOT_DIR / "custom"
+CUSTOM = data_dir(__file__) / "custom"
 
 
 @lru_cache(maxsize=96)

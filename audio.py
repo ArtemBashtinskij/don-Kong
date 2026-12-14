@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from user_data import data_dir
 import math
 import random
 from array import array
@@ -37,7 +38,7 @@ class Audio:
             return
 
         self.sounds = self._build_sounds()
-        folder = Path(__file__).resolve().parent / "custom" / "music"
+        folder = data_dir(__file__) / "custom" / "music"
         self.music = (from_recording(folder / "selected.audio")
                       or from_recording(folder / SOURCE)
                       or self._local_track() or self._build_music())
@@ -215,7 +216,7 @@ class Audio:
 
     @staticmethod
     def _local_track():
-        folder = Path(__file__).resolve().parent / "custom" / "music"
+        folder = data_dir(__file__) / "custom" / "music"
         for stem in ("Smooth Criminal", "smooth_criminal"):
             for ext in ("mp3", "ogg", "wav"):
                 path = folder / f"{stem}.{ext}"
@@ -284,7 +285,7 @@ class Audio:
             track = decode_music(data)
         except (OSError, pygame.error, ValueError, MemoryError):
             return "Не удалось открыть музыку. Нужно хотя бы 3 секунды звука."
-        folder = Path(__file__).resolve().parent / "custom" / "music"
+        folder = data_dir(__file__) / "custom" / "music"
         temp = folder / "selected.tmp"
         try:
             folder.mkdir(parents=True, exist_ok=True)

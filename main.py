@@ -134,7 +134,11 @@ class Window:
 
 
 def main() -> None:
-    args = build_parser().parse_args()
+    parser = build_parser()
+    parser.add_argument("--smoke-test", action="store_true", help="Проверить запуск графики и выйти")
+    args = parser.parse_args()
+    if args.smoke_test and not HAS_VIEWS:
+        raise RuntimeError("Отсутствует пакет views")
     if args.simulate or not HAS_VIEWS:
         from simulation import simulate
         settings = Settings.load()
@@ -155,6 +159,12 @@ def main() -> None:
     running = True
 
     try:
+        if args.smoke_test:
+            app.draw(window.canvas())
+            app.start_game()
+            app.draw(window.canvas())
+            window.present()
+            return
         while running:
             # Ограничиваем dt, чтобы после перетаскивания окна физика
             # не телепортировала персонажа сквозь балки.

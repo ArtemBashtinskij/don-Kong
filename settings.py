@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from user_data import data_dir
 
 # Виртуальное разрешение. Вся игра рисуется в этом размере,
 # а окно масштабирует картинку с сохранением пропорций.
@@ -17,7 +18,7 @@ FPS = 60
 TITLE = "DON KONG: Шляпная лихорадка"
 
 ROOT_DIR = Path(__file__).resolve().parent
-SETTINGS_FILE = ROOT_DIR / "settings.json"
+SETTINGS_FILE = data_dir(__file__) / "settings.json"
 
 RESOLUTIONS: tuple[tuple[int, int], ...] = (
     (800, 600),
@@ -116,6 +117,7 @@ class Settings:
 
     def save(self, path: Path = SETTINGS_FILE) -> None:
         try:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(
                 json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",

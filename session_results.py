@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from user_data import data_dir
 from typing import Any
 
-RESULTS_DIR = Path(__file__).resolve().parent / "results"
+RESULTS_DIR = data_dir(__file__) / "results"
 
 
 def make_result(*, player: str, difficulty: str, state: str, score: int,
