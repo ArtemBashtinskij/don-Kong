@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
+from checkpoint_cat import draw_goal_cat
 from assets import arcade, font, load_kong_sprite
 from game_config import GameConfig, HatDefinition
 from hats import EFFECT_NAMES, SHAPE_NAMES
@@ -200,32 +201,6 @@ def draw_hat_icon(
         sprite = pygame.transform.scale(hat_sprite(definition), (width, height))
         _MINI_HAT_CACHE[key] = sprite
     surface.blit(sprite, (x, y))
-
-
-def draw_golden_hat(surface: pygame.Surface, x: int, y: int, scale: float = 1.0) -> None:
-    """Большая золотая шляпа для победного экрана."""
-    w = int(52 * scale)
-    h = int(32 * scale)
-    pygame.draw.ellipse(surface, (151, 99, 34), (x - w // 2, y + 4, w, h // 2))
-    pygame.draw.ellipse(surface, GOLD, (x - w // 2, y, w, h // 2))
-    crown = [
-        (x - int(14 * scale), y + h // 2),
-        (x - int(11 * scale), y - h // 2),
-        (x + int(10 * scale), y - h // 2),
-        (x + int(14 * scale), y + h // 2),
-    ]
-    pygame.draw.polygon(surface, GOLD, crown)
-    pygame.draw.polygon(
-        surface,
-        GOLD_LIGHT,
-        [
-            (x - int(4 * scale), y - int(12 * scale)),
-            (x + int(8 * scale), y - int(12 * scale)),
-            (x + int(10 * scale), y + int(3 * scale)),
-            (x + int(2 * scale), y + int(3 * scale)),
-        ],
-    )
-    pygame.draw.line(surface, (127, 77, 27), (x - int(12 * scale), y + int(8 * scale)), (x + int(12 * scale), y + int(8 * scale)), max(1, int(3 * scale)))
 
 
 # --------------------------------------------------------------- background
@@ -1024,7 +999,7 @@ class ControlsMenu:
         )
         draw_text(
             surface,
-            "Поднимись на 100 метров и забери золотую шляпу",
+            "Поднимись на 100 метров и спаси кота",
             14,
             MUTED,
             (self.panel.centerx, 124),
@@ -1072,10 +1047,10 @@ class ControlsMenu:
             border=1,
             border_color=GOLD_DARK,
         )
-        draw_golden_hat(surface, goal_rect.x + 38, goal_rect.y + 29, 0.72)
+        draw_goal_cat(surface, goal_rect.x + 38, goal_rect.y + 52, self.time)
         draw_text(
             surface,
-            "ЦЕЛЬ: золотая шляпа на самом верху башни.",
+            "ЦЕЛЬ: спаси кота на вершине башни.",
             14,
             GOLD_LIGHT,
             (goal_rect.x + 72, goal_rect.y + 10),
@@ -1278,7 +1253,9 @@ class EndMenu:
         pygame.draw.rect(surface, accent, (137, 55, 526, 490), 2, border_radius=22)
         label(surface, "ВЕРШИНА ВЗЯТА" if self.won else "ИГРА ОКОНЧЕНА",
               109, 39, accent, True)
-        label(surface, "Золотая шляпа твоя!" if self.won else "Башня ждёт новой попытки",
+        if self.won:
+            draw_goal_cat(surface, 298, 179, self.time)
+        label(surface, "Кот спасён!" if self.won else "Башня ждёт новой попытки",
               162, 16, CREAM)
         label(surface, f"{self.score:,}".replace(",", " ") + " очков", 218, 37, CREAM)
         label(surface, f"{self._format_time(self.elapsed)}   /   {DIFFICULTIES[self.difficulty]['label']}",
@@ -1397,7 +1374,7 @@ class HUD:
         if game.elapsed < 9.0 and game.state == "playing":
             fade = min(1.0, (9.0 - game.elapsed) / 1.5)
             hint = (
-                "Цель: поднимись на 100 метров к золотой шляпе. "
+                "Цель: поднимись на 100 метров к коту. "
                 f"Осторожно: ловушки и урон −{self.config.damage_penalty}."
             )
             draw_text(

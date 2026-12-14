@@ -41,6 +41,16 @@ def font(size: int, bold: bool = False) -> pygame.font.Font:
 CUSTOM = ROOT_DIR / "custom"
 
 
+@lru_cache(maxsize=96)
+def pixel_sprite(name: str, size: int, mirror: bool = False) -> pygame.Surface:
+    """Масштабирует пиксельные кадры без сглаживания и убирает фон палитры."""
+    image = pygame.image.load(str(SPRITES_DIR / name)).convert()
+    image.set_colorkey((0, 45, 63))
+    if mirror:
+        image = pygame.transform.flip(image, True, False)
+    return pygame.transform.scale(image, (size, size))
+
+
 @lru_cache(maxsize=128)
 def custom_sprite(name: str, size: tuple[int, int]) -> pygame.Surface | None:
     """PNG до 2048×2048. Размер и положение хитбокса остаются прежними."""

@@ -111,7 +111,7 @@ class GameView:
             text = "100 МЕТРОВ ВВЕРХ"
             sub = (
                 f"Одна башня · {self.level.platform_count} платформ · "
-                f"{self.level.hazard_count} ловушек · золотая шляпа"
+                f"{self.level.hazard_count} ловушек · спаси кота"
             )
         label = font(31, True).render(text, True, (247, 205, 112))
         label.set_alpha(alpha)

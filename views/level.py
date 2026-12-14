@@ -8,7 +8,7 @@ import random
 import pygame
 from settings import HEIGHT, WIDTH
 from assets import font
-from checkpoint_cat import draw_cat
+from checkpoint_cat import draw_cat, draw_goal_cat
 BEAM_THICKNESS = 12
 SKY_TOP = (8, 13, 36)
 SKY_BOTTOM = (55, 37, 64)
@@ -20,7 +20,6 @@ BEAM_RIVET = (247, 214, 135)
 LADDER_COLOR = (207, 157, 78)
 LADDER_DARK = (112, 76, 39)
 GOAL_GOLD = (255, 205, 84)
-GOAL_LIGHT = (255, 240, 174)
 CHECKPOINT_ACTIVE = (125, 220, 157)
 CHECKPOINT_IDLE = (133, 119, 94)
 
@@ -314,20 +313,7 @@ class LevelView:
         bob = math.sin(time * 2.2) * 2.0
         cx = round(self.goal_x)
         cy = round(screen_y - 29 + bob)
-        pygame.draw.ellipse(surface, (160, 107, 37), (cx - 24, cy + 8, 48, 14))
-        pygame.draw.ellipse(surface, GOAL_GOLD, (cx - 25, cy + 5, 50, 14))
-        crown = [
-            (cx - 14, cy + 10), (cx - 11, cy - 9),
-            (cx + 9, cy - 9), (cx + 13, cy + 10),
-        ]
-        pygame.draw.polygon(surface, GOAL_GOLD, crown)
-        pygame.draw.polygon(surface, GOAL_LIGHT, [
-            (cx - 5, cy - 7), (cx + 7, cy - 7),
-            (cx + 9, cy + 7), (cx + 2, cy + 7),
-        ])
-        pygame.draw.line(
-            surface, (135, 83, 30), (cx - 13, cy + 5), (cx + 12, cy + 5), 3
-        )
+        draw_goal_cat(surface, cx, cy + 19, time)
         for index in range(3):
             angle = time * 2 + index * 2.1
             sx = cx + math.cos(angle) * (34 + index * 4)
