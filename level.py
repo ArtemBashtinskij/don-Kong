@@ -1,8 +1,8 @@
 """Высокая башня Kong Tower: балки, лестницы, чекпоинты, ловушки и фон.
 
 Балки чередуются: чётные — «выход влево», нечётные — «выход вправо».
-Лестницы стоят на краях зоны перекрытия соседних балок, поэтому игрок
-проходит каждую балку насквозь, а середина свободна для ловушек.
+Лестницы чередуются по краям перекрытия балок. Последняя ведёт
+на левую сторону вершины, напротив Kong.
 """
 
 from __future__ import annotations
@@ -124,7 +124,8 @@ class Level(view_class("level", "LevelView")):
             self.kong_x - 38.0,
             self.top_beam.y_at(self.kong_x - 38.0),
         )
-        self.goal_x = self.top_beam.x1 + 45.0
+        # Кот между лестницей и точкой броска: шляпы летят навстречу игроку.
+        self.goal_x = self.kong_x - 145.0
         self.goal_y = self.top_beam.y_at(self.goal_x)
         self.goal_rect = pygame.Rect(
             round(self.goal_x - 18), round(self.goal_y - 38), 36, 32
@@ -194,8 +195,11 @@ class Level(view_class("level", "LevelView")):
             lo = overlap_lo + 30.0
             hi = overlap_hi - 30.0
 
-            if index % 2 == 0:
-                # Даже: правый край перекрытия.
+            if index == 0:
+                # Отступ от края разделяет две верхние лестницы слева.
+                x = overlap_lo + 155.0
+            elif index % 2 == 0:
+                # Чётные: правый край перекрытия.
                 x = overlap_hi - 55.0
             else:
                 # Нечёт: левый край перекрытия.
@@ -210,8 +214,7 @@ class Level(view_class("level", "LevelView")):
         return beams, ladders
 
     def _build_hazards(self, seed: int) -> None:
-        """Ставит ловушки в середину балки. Лестницы — на краях, поэтому
-        середина свободна, и ловушки видны игроку во время перехода."""
+        """Размещает ловушки на балках с отступом от обеих лестниц."""
         rng = random.Random(seed + 811)
         checkpoint_indices = set(self.checkpoints)
         for index in range(1, self.ground_index):
