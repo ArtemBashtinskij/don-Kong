@@ -292,6 +292,7 @@ class HatManager(view_class("hats", "HatManagerView")):
             hat.update(dt, self.level)
             hat.events.clear()
             self._remove_dead(hat)
+        self._resolve_contacts(silent=True)
 
     def update(self, dt: float, camera_y: float = 0.0) -> None:
         self.spawned = None
@@ -315,6 +316,48 @@ class HatManager(view_class("hats", "HatManagerView")):
             if hat.y > camera_y + HEIGHT + 420:
                 hat.alive = False
             self._remove_dead(hat)
+
+        self._resolve_contacts()
+
+    def _resolve_contacts(self, silent: bool = False) -> None:
+        """Упругий обмен скоростями вдоль балки, без влияния на высоту прыжка."""
+        max_width = max(Hat.SHAPE_WIDTHS.values())
+        ordered = sorted((h for h in self.hats if h.alive), key=lambda h: h.x)
+        # Повторные проходы распределяют сдвиг в группе из нескольких шляп.
+        for _ in range(6):
+            touched = False
+            for index, a in enumerate(ordered):
+                for b in ordered[index + 1:]:
+                    if b.x - a.x > max_width:
+                        break
+                    if a.state != b.state or a.beam is not b.beam:
+                        continue
+                    if abs((a.y - a.lift) - (b.y - b.lift)) >= 18:
+                        continue
+                    gap = (a.width + b.width) / 2
+                    if b.x - a.x >= gap:
+                        continue
+                    touched = True
+                    lo, hi = a.width / 2 + 5, WIDTH - b.width / 2 - 5
+                    walking = a.state == "walking"
+                    if walking and not a.beam.is_ground:
+                        lo, hi = max(lo, a.beam.x1), min(hi, a.beam.x2)
+                    a.x = max(lo, min(hi - gap, (a.x + b.x - gap) / 2))
+                    b.x = a.x + gap
+                    if walking:
+                        a.y, b.y = a.beam.y_at(a.x), b.beam.y_at(b.x)
+                        if a.speed * a.direction <= b.speed * b.direction:
+                            continue
+                        a.speed, b.speed = b.speed, a.speed
+                    else:
+                        if a.vx <= b.vx:
+                            continue
+                        a.vx, b.vx = b.vx, a.vx
+                    a.direction, b.direction = b.direction, a.direction
+                    if not silent:
+                        self.events.append(("bounce", a))
+            if not touched:
+                break
 
     def _remove_dead(self, hat: Hat) -> None:
         if hat.alive:
