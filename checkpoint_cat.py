@@ -3,7 +3,7 @@
 import math
 
 import pygame
-from assets import custom_sprite
+from assets import custom_sprite, pixel_sprite
 
 
 def draw_cat(surface: pygame.Surface, x: int, y: int, time: float) -> None:
@@ -35,3 +35,15 @@ def draw_cat(surface: pygame.Surface, x: int, y: int, time: float) -> None:
         surface.fill(dark, (x + offset - 1, y - 17, 2, height))
     pygame.draw.ellipse(surface, cream, (x - 4, y - 14, 8, 4))
     surface.fill(dark, (x - 1, y - 14, 2, 2))
+
+
+def draw_goal_cat(surface, x, y, time):
+    """Показывает кошку на вершине и в справке, поддерживает прежний cat.png."""
+    sprite = custom_sprite("goal_cat.png", (40, 40)) or custom_sprite("cat.png", (40, 40))
+    if sprite is None:
+        try:
+            sprite = pixel_sprite("Cat/Cat.png", 40)
+        except (OSError, pygame.error):
+            draw_cat(surface, x, y, time)
+            return
+    surface.blit(sprite, sprite.get_rect(midbottom=(x, y)))

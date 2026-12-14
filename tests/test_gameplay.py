@@ -24,6 +24,14 @@ class GameplayTests(unittest.TestCase):
         self.game.player.invulnerable = 0
         self.game.audio.reset_mock()
 
+    def test_rescue_cat(self):
+        game = self.game
+        game.player.x = game.level.goal_x
+        game.player.y = game.level.goal_y
+        game.update(1 / 60, pygame.key.get_pressed())
+        self.assertEqual(game.state, "won")
+        self.assertGreaterEqual(game.score, game.config.victory_score)
+
     def test_jump_sound(self):
         self.game._handle_player_events(["jump"])
         self.game.audio.play.assert_called_once_with("jump")

@@ -4,6 +4,7 @@ from game_config import PowerupDefinition
 import math
 import pygame
 from settings import HEIGHT
+from assets import pixel_sprite
 
 def draw_powerup_icon(
     surface: pygame.Surface,
@@ -12,28 +13,14 @@ def draw_powerup_icon(
     size: int = 30,
     time: float = 0.0,
 ) -> None:
-    """Рисует узнаваемую иконку способности без внешних ассетов."""
+    """Рисует узнаваемую иконку способности."""
     x, y = center
     scale = size / 30.0
     color = definition.color
 
     if definition.key == "hammer":
-        handle_end = (x + 9 * scale, y - 11 * scale)
-        pygame.draw.line(
-            surface, (102, 62, 35),
-            (x - 8 * scale, y + 11 * scale), handle_end,
-            max(2, int(4 * scale)),
-        )
-        head = pygame.Rect(
-            int(x + 2 * scale), int(y - 16 * scale),
-            int(18 * scale), int(9 * scale),
-        )
-        pygame.draw.rect(surface, (67, 66, 72), head, border_radius=2)
-        pygame.draw.rect(surface, color, head.inflate(-2, -2), border_radius=2)
-        pygame.draw.line(
-            surface, (255, 238, 185),
-            (head.x + 2, head.y + 2), (head.right - 3, head.y + 2), 1,
-        )
+        icon = pixel_sprite("Hammer/Hammer.png", size)
+        surface.blit(icon, icon.get_rect(center=center))
     elif definition.key == "steel_boots":
         boot = [
             (x - 11 * scale, y - 8 * scale),
@@ -119,23 +106,12 @@ def draw_hammer_player(
     swing: float,
     time: float,
 ) -> None:
-    """Молоток над игроком: быстро проносится по дуге."""
-    hammer = pygame.Surface((54, 54), pygame.SRCALPHA)
-    cy = 27
-    cx = 27
-    pygame.draw.line(hammer, (84, 49, 27), (cx - 5, cy + 18), (cx + 8, cy - 9), 4)
-    head = pygame.Rect(cx + 1, cy - 19, 23, 11)
-    pygame.draw.rect(hammer, (51, 52, 58), head, border_radius=2)
-    pygame.draw.rect(hammer, (178, 188, 198), head.inflate(-2, -2), border_radius=2)
-    pygame.draw.line(
-        hammer, (248, 240, 205),
-        (head.x + 2, head.y + 2), (head.right - 3, head.y + 2), 1,
-    )
-    if facing < 0:
-        hammer = pygame.transform.flip(hammer, True, False)
-    angle = facing * (-28 + math.sin(swing * math.pi) * 80)
-    image = pygame.transform.rotozoom(hammer, angle, 1.0)
-    center = (round(x + facing * 5), round(baseline_y - 31))
+    """При ударе рукоятка направлена от героя к цели."""
+    striking = 0 < swing < 0.65
+    frame = "Hammer_swing" if striking else "Hammer"
+    image = pixel_sprite(f"Hammer/{frame}.png", 36, facing < 0)
+    offset = 33 if striking else 12
+    center = (round(x + facing * offset), round(baseline_y - (24 if striking else 48)))
     surface.blit(image, image.get_rect(center=center))
     arc_rect = pygame.Rect(round(x - 27), round(baseline_y - 55), 54, 52)
     if 0 < swing < 1:

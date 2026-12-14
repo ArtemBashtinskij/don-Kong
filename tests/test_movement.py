@@ -39,7 +39,7 @@ class MovementTests(unittest.TestCase):
             frames.append(pygame.image.tobytes(frame, "RGBA"))
         self.assertNotEqual(*frames)
 
-    @patch("views.level.draw_cat")
+    @patch("views.level.draw_goal_cat")
     def test_cat_only_at_summit(self, cat):
         level = Level(load_game_config())
         screen = pygame.display.get_surface()

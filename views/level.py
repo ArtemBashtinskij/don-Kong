@@ -8,7 +8,7 @@ import random
 import pygame
 from settings import HEIGHT, WIDTH
 from assets import font
-from checkpoint_cat import draw_cat
+from checkpoint_cat import draw_goal_cat
 BEAM_THICKNESS = 12
 SKY_TOP = (8, 13, 36)
 SKY_BOTTOM = (55, 37, 64)
@@ -304,7 +304,7 @@ class LevelView:
         )
 
         cx, cy = round(self.goal_x), round(screen_y - 24)
-        draw_cat(surface, cx, round(screen_y - 10), time)
+        draw_goal_cat(surface, cx, round(screen_y - 10), time)
         caption = font(13, True).render("Кошка Вито Корлеоне", True, (255, 232, 171))
         rect = caption.get_rect(midbottom=(cx, cy - 23)).clamp(surface.get_rect())
         rect.left = max(8, rect.left)

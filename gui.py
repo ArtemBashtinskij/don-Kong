@@ -14,7 +14,7 @@ from game_config import GameConfig, HatDefinition
 from hats import EFFECT_NAMES, SHAPE_NAMES
 from views.hats import hat_sprite
 from views.powerups import draw_powerup_icon
-from checkpoint_cat import draw_cat
+from checkpoint_cat import draw_goal_cat
 from settings import HEIGHT, WIDTH, Settings
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -1046,7 +1046,7 @@ class ControlsMenu:
             border=1,
             border_color=GOLD_DARK,
         )
-        draw_cat(surface, goal_rect.x + 38, goal_rect.y + 48, self.time)
+        draw_goal_cat(surface, goal_rect.x + 38, goal_rect.y + 48, self.time)
         draw_text(
             surface,
             "Спаси кошку Вито Корлеоне на вершине башни!",
