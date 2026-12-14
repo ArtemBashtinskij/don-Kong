@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from assets import arcade, font, load_kong_sprite
+from assets import arcade, font, load_kong_sprite, pixel_sprite
 from game_config import GameConfig, HatDefinition
 from hats import EFFECT_NAMES, SHAPE_NAMES
 from views.dance import CODE, Dance
@@ -1076,7 +1076,7 @@ class ControlsMenu:
         jump_score = self.config.jump_over_hat_score if self.config else 100
         draw_text(
             surface,
-            f"Прыжок над шляпой: +{jump_score}. Розы сохраняют прогресс.",
+            f"Шляпа, шипы, огонь: +{jump_score} за прыжок. Розы сохраняют прогресс.",
             12,
             (202, 196, 181),
             (goal_rect.x + 72, goal_rect.y + 34),
@@ -1211,6 +1211,10 @@ class EndMenu:
         damage: int = 0,
     ) -> None:
         self.won = won
+        if won:
+            self.character = pixel_sprite("Carleone/Carleone1.png", 80)
+        else:
+            self.character = load_kong_sprite("don_kong_smile.png", 3)
         self.score = score
         self.elapsed = elapsed
         self.sound = sound
@@ -1226,7 +1230,7 @@ class EndMenu:
             ("Выход", "quit"),
         )
         self.rects = [
-            pygame.Rect(216, 356 + index * 48, 368, 40)
+            pygame.Rect(216, 382 + index * 48, 368, 40)
             for index in range(len(self.LABELS))
         ]
 
@@ -1264,18 +1268,29 @@ class EndMenu:
         from views.skyline import label, scene
         scene(surface, self.time, "won" if self.won else "lost")
         accent = GOLD_LIGHT if self.won else (255, 142, 117)
-        pygame.draw.rect(surface, INK, (137, 55, 526, 490), border_radius=22)
-        pygame.draw.rect(surface, accent, (137, 55, 526, 490), 2, border_radius=22)
+        pygame.draw.rect(surface, INK, (137, 18, 526, 564), border_radius=22)
+        pygame.draw.rect(surface, accent, (137, 18, 526, 564), 2, border_radius=22)
         label(surface, "ВЕРШИНА ВЗЯТА" if self.won else "ИГРА ОКОНЧЕНА",
-              109, 39, accent, True)
+              55, 39, accent, True)
+
+        # Общая площадка для персонажа и кошки.
+        baseline = 193
+        actor = self.character.get_rect(midbottom=(368, baseline))
+        if self.won:
+            # Светлый фон отделяет чёрный костюм от тёмной панели.
+            pygame.draw.circle(surface, (52, 68, 96), actor.center, 47)
+        pygame.draw.ellipse(surface, (40, 45, 70), (298, baseline - 5, 204, 12))
+        surface.blit(self.character, actor)
+        draw_goal_cat(surface, actor.right + 26, baseline, self.time)
+
         label(surface, "Кошка Вито Корлеоне спасена!" if self.won else "Башня ждёт новой попытки",
-              162, 16, CREAM)
-        label(surface, f"{self.score:,}".replace(",", " ") + " очков", 218, 37, CREAM)
+              220, 16, CREAM)
+        label(surface, f"{self.score:,}".replace(",", " ") + " очков", 261, 37, CREAM)
         label(surface, f"Время   {self._format_time(self.elapsed)}",
-              264, 16, accent)
+              302, 16, accent)
         label(surface, f"Разбито шляп   {self.destroyed}     •     Перепрыгнуто   {self.jumped}",
-              300, 15, CREAM)
-        label(surface, f"Жизни   {max(0,self.lives)}     •     Урон   {self.damage}", 325, 14, MUTED)
+              332, 15, CREAM)
+        label(surface, f"Жизни   {max(0,self.lives)}     •     Урон   {self.damage}", 356, 14, MUTED)
         for index, (caption, _) in enumerate(self.LABELS):
             draw_menu_button(
                 surface,

@@ -107,6 +107,8 @@ class Game(view_class("game", "GameView")):
         self.hammer_cooldown = 0.0
         self.hammer_swing = 0.0
         self.jump_requested = False
+        self.jump_origin: tuple[float, float] | None = None
+        self.cleared_hazard: pygame.Rect | None = None
         self.jumped_hats.clear()
         self.under_jumped.clear()
         self.hats_destroyed = 0
@@ -219,8 +221,12 @@ class Game(view_class("game", "GameView")):
         self.trails.update(dt)
         self.player.slow_scale = self._slow_factor_at_player()
         self.previous_player_bottom = self.player.y
+        previous_x = self.player.x
         events = self.player.update(dt, self.level, keys, self.jump_requested)
         self.jump_requested = False
+        if "jump" in events:
+            self.jump_origin = (previous_x, self.previous_player_bottom)
+            self.cleared_hazard = None
         self._handle_player_events(events)
 
         self._activate_checkpoint()
@@ -238,6 +244,7 @@ class Game(view_class("game", "GameView")):
         if self.state != "playing":
             self.kong.update(dt)
             return
+        self._score_hazard_jump(previous_x, "land" in events)
         self._score_jump_overs()
         self._score_under_hats()
         self.kong.update(dt)
@@ -332,6 +339,44 @@ class Game(view_class("game", "GameView")):
         if self.trails.slows_at(self.player.x, self.player.y):
             return 0.58
         return 1.0
+
+    def _score_hazard_jump(self, previous_x: float, landed: bool) -> None:
+        if self.jump_origin is None:
+            return
+        player = self.player
+        start_x, start_y = self.jump_origin
+        if landed:
+            self.jump_origin = None
+            rect = self.cleared_hazard
+            if rect is None or abs(player.y - rect.bottom) > 24:
+                return
+            if ((start_x < rect.left and player.hitbox.left >= rect.right)
+                    or (start_x > rect.right and player.hitbox.right <= rect.left)):
+                points = self.config.jump_over_hat_score
+                self.score_points += points
+                self._add_text(player.x, player.y - 54, f"ПРЫЖОК +{points}", (255, 209, 107))
+                self.audio.play("select")
+            return
+        if not player.jumping or player.climbing:
+            self.jump_origin = None
+            return
+
+        # Запоминаем переход над центром активной ловушки на том же ярусе.
+        # Награда одна за прыжок, даже если огненные следы перекрываются.
+        time = self.intro_time + self.elapsed
+        rects = [spike.rect for spike in self.level.spikes]
+        rects.extend(vent.rect(time) for vent in self.level.flame_vents)
+        rects.extend(self.trails.fire_rects())
+        hitbox = player.hitbox
+        for rect in rects:
+            if not rect or abs(start_y - rect.bottom) > 24:
+                continue
+            if hitbox.colliderect(rect):
+                self.jump_origin = None
+                return
+            if (min(previous_x, player.x) <= rect.centerx <= max(previous_x, player.x)
+                    and hitbox.bottom <= rect.top):
+                self.cleared_hazard = rect
 
     def _handle_hazards(self) -> None:
         if self.state != "playing" or self.player.invulnerable > 0:
@@ -463,6 +508,7 @@ class Game(view_class("game", "GameView")):
         self.audio.play("hit" if reason in {"hammer", "touch"} else "stomp")
 
     def _absorb_hit(self, hat: Hat | None, label: str) -> None:
+        self.jump_origin = None
         self.effects.pop("steel_skin", None)
         if hat is not None:
             self.hats.remove(hat)
@@ -490,11 +536,13 @@ class Game(view_class("game", "GameView")):
             return
         if hat is not None:
             self.hats.remove(hat)
+        self.jump_origin = None
         self.lives -= 1
         self.damage_taken += 1
         self.score_points -= self.config.damage_penalty
         self.hit_flash = 0.4
-        self.audio.play("hit")
+        if self.lives > 0:
+            self.audio.play("hit")
         self._add_stars(self.player.x, self.player.y - 22)
         penalty = (
             f"-{self.config.damage_penalty}"
@@ -511,8 +559,8 @@ class Game(view_class("game", "GameView")):
                     (255, 116, 109),
                 )
             self.kong.set_laughing()
+            self.audio.stop_music()
             self.audio.play("game_over")
-            self.audio.play("laugh")
             return
 
         self._clear_effects()

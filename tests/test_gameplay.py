@@ -1,3 +1,4 @@
+from collections import defaultdict
 import os
 import unittest
 from unittest.mock import Mock, patch
@@ -7,6 +8,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 import pygame
 from app import App
+from hazards import FlameVent, Spikes
 from settings import Settings
 
 
@@ -24,6 +26,46 @@ class GameplayTests(unittest.TestCase):
         self.game.player.invulnerable = 0
         self.game.audio.reset_mock()
 
+    def _cross(self, direction=1, jump=True, turn_back=False):
+        game = self.game
+        game.hats.clear()
+        game.level.chain_balls.clear()
+        game.player.reset(400 - 59 * direction, game.level.ground_y, invulnerable=0)
+        game.jump_requested = jump
+        keys = defaultdict(bool)
+        keys[pygame.K_RIGHT if direction > 0 else pygame.K_LEFT] = True
+        for frame in range(38):
+            if frame == 18 and turn_back:
+                keys.clear()
+                keys[pygame.K_LEFT] = True
+            game.update(1 / 60, keys)
+        return game.score
+
+    def test_jump_spikes_left(self):
+        self.game.level.spikes.append(Spikes(400, self.game.level.ground_y, 58))
+        self.assertEqual(self._cross(-1), self.game.config.jump_over_hat_score)
+
+    def test_jump_active_flame(self):
+        self.game.level.flame_vents.append(FlameVent(400, self.game.level.ground_y, 0))
+        self.assertEqual(self._cross(), self.game.config.jump_over_hat_score)
+
+    def test_jump_inactive_flame(self):
+        self.game.level.flame_vents.append(FlameVent(400, self.game.level.ground_y, 2))
+        self.assertEqual(self._cross(), 0)
+
+    def test_overlapping_fire_scores_once(self):
+        for x in (396, 400, 405):
+            self.game.trails.add_fire(x, self.game.level.ground_y, 2, 0)
+        self.assertEqual(self._cross(), self.game.config.jump_over_hat_score)
+
+    def test_walking_into_spikes_only_costs_damage(self):
+        self.game.level.spikes.append(Spikes(400, self.game.level.ground_y, 46))
+        self.assertEqual(self._cross(jump=False), -self.game.config.damage_penalty)
+
+    def test_return_to_takeoff_side(self):
+        self.game.level.spikes.append(Spikes(400, self.game.level.ground_y, 46))
+        self.assertLessEqual(self._cross(turn_back=True), 0)
+
     def test_rescue_cat(self):
         game = self.game
         game.player.x = game.level.goal_x
@@ -40,13 +82,23 @@ class GameplayTests(unittest.TestCase):
     def test_final_hit(self, save):
         self.game.lives = 1
         self.game._damage()
-        self.game.audio.play.assert_any_call("laugh")
-        self.game.audio.play.assert_any_call("game_over")
+        self.game.audio.stop_music.assert_called_once()
         for _ in range(60):
             self.app.update(1 / 60)
         save.assert_called_once()
         self.assertEqual(save.call_args.args[0]["outcome"], "game_over")
+        self.game.audio.play.assert_called_once_with("game_over")
         self.assertIsNotNone(self.app.end_menu)
+        self.game.audio.scene_music.assert_not_called()
+        self.app.start_game()
+        self.app.audio.scene_music.assert_called_once_with("game")
+
+    def test_nonfinal_hit_keeps_music(self):
+        self.game.lives = 2
+        self.game._damage()
+        self.game.audio.stop_music.assert_not_called()
+        self.game.audio.play.assert_any_call("hit")
+        self.assertNotIn(("game_over",), [call.args for call in self.game.audio.play.call_args_list])
 
     @patch("app.save_result")
     def test_win(self, save):

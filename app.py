@@ -130,7 +130,9 @@ class App:
             return
         if event.type == pygame.DROPFILE:
             scene = "menu" if self.game is None else "game"
-            if self.end_menu is not None:
+            if self.game is not None and self.game.state == "game_over":
+                scene = "defeat"
+            elif self.end_menu is not None:
                 scene = "result"
             self.message = self.audio.import_recording(event.file, scene)
             self.message_time = 4.0
@@ -273,7 +275,8 @@ class App:
                 self._save_finished_session()
             self.end_delay += dt
             if self.end_delay >= 0.75 and self.end_menu is None:
-                self.audio.scene_music("result")
+                if self.game.state == "won":
+                    self.audio.scene_music("result")
                 from gui import EndMenu
                 self.end_menu = EndMenu(
                     won=self.game.state == "won",

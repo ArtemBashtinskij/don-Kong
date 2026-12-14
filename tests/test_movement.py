@@ -1,3 +1,4 @@
+from dataclasses import replace
 import os
 import unittest
 from unittest.mock import patch
@@ -38,6 +39,22 @@ class MovementTests(unittest.TestCase):
             self.assertGreater(pygame.mask.from_surface(frame).count(), 100)
             frames.append(pygame.image.tobytes(frame, "RGBA"))
         self.assertNotEqual(*frames)
+
+    def test_summit_approach_faces_incoming_hats(self):
+        config = load_game_config()
+        for seed in (0, 1, 17, 42, 57, 73, 999):
+            with self.subTest(seed=seed):
+                level = Level(replace(config, tower=replace(config.tower, seed=seed)))
+                ladder = level.ladders[0]
+                top = level.top_beam
+                self.assertLess(ladder.x, top.center_x)
+                self.assertGreater(level.kong_x, top.center_x)
+                self.assertLess(ladder.x + 100, level.goal_rect.left)
+                self.assertLess(level.goal_rect.right, level.hat_spawn[0])
+                self.assertEqual(top.hat_direction, -1)
+                self.assertGreater(abs(ladder.x - level.ladders[1].x), 60)
+                self.assertEqual(ladder.top, top.y_at(ladder.x))
+                self.assertEqual(ladder.bottom, level.beams[1].y_at(ladder.x))
 
     @patch("views.level.draw_goal_cat")
     def test_cat_only_at_summit(self, cat):
