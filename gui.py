@@ -12,6 +12,7 @@ import pygame
 from assets import arcade, font, load_kong_sprite
 from game_config import GameConfig, HatDefinition
 from hats import EFFECT_NAMES, SHAPE_NAMES
+from views.dance import CODE, Dance
 from views.hats import hat_sprite
 from views.powerups import draw_powerup_icon
 from checkpoint_cat import draw_goal_cat
@@ -351,6 +352,8 @@ class MainMenu:
     def __init__(self, backdrop: MenuBackdrop, sound: Callable[[str], None]) -> None:
         self.backdrop = backdrop
         self.sound = sound
+        self.keys = ()
+        self.dance = None
         self.selected = 0
         self.time = 0.0
         self._rects = [
@@ -360,13 +363,28 @@ class MainMenu:
 
     def update(self, dt: float) -> None:
         self.time += dt
+        if self.dance is not None:
+            self.dance.time += dt
 
     def _choose(self, action: str) -> str:
+        self.keys = ()
         self.sound("select")
         return action
 
     def handle_event(self, event: pygame.event.Event) -> str | None:
+        if self.dance is not None:
+            if ((event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE)
+                    or event.type == pygame.MOUSEBUTTONDOWN):
+                self.dance = None
+                self.sound("select")
+            return None
         if event.type == pygame.KEYDOWN:
+            self.keys = (*self.keys, event.key)[-len(CODE):]
+            if self.keys == CODE:
+                self.keys = ()
+                self.dance = Dance(self.backdrop)
+                self.sound("select")
+                return None
             if event.key in (pygame.K_UP, pygame.K_w):
                 self.selected = (self.selected - 1) % len(self.LABELS)
                 self.sound("move")
@@ -390,6 +408,9 @@ class MainMenu:
         return None
 
     def draw(self, surface: pygame.Surface) -> None:
+        if self.dance is not None:
+            self.dance.draw(surface)
+            return
         self.backdrop.draw(surface, kong=True)
 
         draw_text(
