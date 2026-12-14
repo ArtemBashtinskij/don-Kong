@@ -33,27 +33,14 @@ RESOLUTIONS: tuple[tuple[int, int], ...] = (
 DEFAULT_RESOLUTION = (1024, 768)
 DEFAULT_RESOLUTION_NAME = "1024x768"
 
-DIFFICULTIES: dict[str, dict[str, float | int | str]] = {
-    "easy": {
-        "label": "Лёгкая",
-        "spawn_interval": 3.3,
-        "hat_speed": 78.0,
-        "lives": 5,
-    },
-    "normal": {
-        "label": "Обычная",
-        "spawn_interval": 2.35,
-        "hat_speed": 100.0,
-        "lives": 3,
-    },
-    "hard": {
-        "label": "Сложная",
-        "spawn_interval": 1.65,
-        "hat_speed": 124.0,
-        "lives": 3,
-    },
-}
-DIFFICULTY_ORDER = ("easy", "normal", "hard")
+START_LIVES = 3
+HAT_SPEED = 100.0
+SPAWN_INTERVAL = 2.35
+
+
+def window_sizes(desktop: tuple[int, int]) -> list[tuple[int, int]]:
+    return [size for size in RESOLUTIONS
+            if size[0] <= desktop[0] and size[1] <= desktop[1]] or [RESOLUTIONS[0]]
 
 
 def resolution_name(resolution: tuple[int, int]) -> str:
@@ -80,27 +67,16 @@ class Settings:
     volume: float = 0.65
     music_volume: float = 0.35
     show_fps: bool = False
-    difficulty: str = "normal"
 
     # ------------------------------------------------------------------ utils
     @property
     def resolution_tuple(self) -> tuple[int, int]:
         return resolution_from_name(self.resolution)
 
-    @property
-    def difficulty_data(self) -> dict[str, float | int | str]:
-        return DIFFICULTIES.get(self.difficulty, DIFFICULTIES["normal"])
-
-    def cycle_resolution(self, step: int) -> None:
-        names = [resolution_name(item) for item in RESOLUTIONS]
-        index = names.index(self.resolution) if self.resolution in names else names.index(
-            DEFAULT_RESOLUTION_NAME
-        )
-        self.resolution = names[(index + step) % len(names)]
-
-    def cycle_difficulty(self, step: int) -> None:
-        index = DIFFICULTY_ORDER.index(self.difficulty) if self.difficulty in DIFFICULTY_ORDER else 1
-        self.difficulty = DIFFICULTY_ORDER[(index + step) % len(DIFFICULTY_ORDER)]
+    def cycle_resolution(self, step: int, desktop=None) -> None:
+        sizes = window_sizes(desktop) if desktop else RESOLUTIONS
+        index = sizes.index(self.resolution_tuple) if self.resolution_tuple in sizes else -1
+        self.resolution = resolution_name(sizes[(index + step) % len(sizes)])
 
     def adjust_volume(self, step: int) -> None:
         self.volume = round(min(1.0, max(0.0, self.volume + step * 0.05)), 2)
@@ -129,8 +105,6 @@ class Settings:
         settings.sound_enabled = bool(raw.get("sound_enabled", settings.sound_enabled))
         settings.music_enabled = bool(raw.get("music_enabled", settings.music_enabled))
         settings.show_fps = bool(raw.get("show_fps", settings.show_fps))
-        if raw.get("difficulty") in DIFFICULTIES:
-            settings.difficulty = str(raw["difficulty"])
 
         for field in ("volume", "music_volume"):
             try:

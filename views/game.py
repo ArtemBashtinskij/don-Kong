@@ -111,7 +111,7 @@ class GameView:
             text = "100 МЕТРОВ ВВЕРХ"
             sub = (
                 f"Одна башня · {self.level.platform_count} платформ · "
-                f"{self.level.hazard_count} ловушек · золотая шляпа"
+                f"{self.level.hazard_count} ловушек · спаси кошку Вито Корлеоне!"
             )
         label = font(31, True).render(text, True, (247, 205, 112))
         label.set_alpha(alpha)
@@ -119,9 +119,9 @@ class GameView:
         sublabel.set_alpha(int(alpha * 0.9))
         x = (WIDTH - label.get_width()) // 2
         y = HEIGHT - 98
-        panel = pygame.Surface((label.get_width() + 52, 68), pygame.SRCALPHA)
+        panel = pygame.Surface((max(label.get_width(), sublabel.get_width()) + 52, 68), pygame.SRCALPHA)
         panel.fill((5, 10, 16, int(alpha * 0.72)))
-        surface.blit(panel, (x - 26, y - 13))
+        surface.blit(panel, ((WIDTH - panel.get_width()) // 2, y - 13))
         surface.blit(label, (x, y))
         surface.blit(sublabel, ((WIDTH - sublabel.get_width()) // 2, y + 38))
 

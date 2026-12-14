@@ -20,9 +20,6 @@ BEAM_RIVET = (247, 214, 135)
 LADDER_COLOR = (207, 157, 78)
 LADDER_DARK = (112, 76, 39)
 GOAL_GOLD = (255, 205, 84)
-GOAL_LIGHT = (255, 240, 174)
-CHECKPOINT_ACTIVE = (125, 220, 157)
-CHECKPOINT_IDLE = (133, 119, 94)
 
 
 class LevelView:
@@ -196,13 +193,8 @@ class LevelView:
                 self._draw_checkpoint(
                     surface, checkpoint, camera,
                     checkpoint.index >= active_checkpoint,
+                    checkpoint.index == active_checkpoint, time,
                 )
-
-                if checkpoint.index == active_checkpoint:
-                    offset = 32 if checkpoint.x < WIDTH / 2 else -32
-                    foot_x = round(checkpoint.x + offset)
-                    foot_y = round(self.beams[checkpoint.index].y_at(foot_x))
-                    draw_cat(surface, foot_x, foot_y - camera, time)
 
         self._draw_goal(surface, time, camera)
         self._draw_static_hazards(surface, time, camera)
@@ -311,23 +303,14 @@ class LevelView:
             surface, (196, 143, 69), (self.goal_x - 28, screen_y - 10, 56, 3)
         )
 
-        bob = math.sin(time * 2.2) * 2.0
-        cx = round(self.goal_x)
-        cy = round(screen_y - 29 + bob)
-        pygame.draw.ellipse(surface, (160, 107, 37), (cx - 24, cy + 8, 48, 14))
-        pygame.draw.ellipse(surface, GOAL_GOLD, (cx - 25, cy + 5, 50, 14))
-        crown = [
-            (cx - 14, cy + 10), (cx - 11, cy - 9),
-            (cx + 9, cy - 9), (cx + 13, cy + 10),
-        ]
-        pygame.draw.polygon(surface, GOAL_GOLD, crown)
-        pygame.draw.polygon(surface, GOAL_LIGHT, [
-            (cx - 5, cy - 7), (cx + 7, cy - 7),
-            (cx + 9, cy + 7), (cx + 2, cy + 7),
-        ])
-        pygame.draw.line(
-            surface, (135, 83, 30), (cx - 13, cy + 5), (cx + 12, cy + 5), 3
-        )
+        cx, cy = round(self.goal_x), round(screen_y - 24)
+        draw_cat(surface, cx, round(screen_y - 10), time)
+        caption = font(13, True).render("Кошка Вито Корлеоне", True, (255, 232, 171))
+        rect = caption.get_rect(midbottom=(cx, cy - 23)).clamp(surface.get_rect())
+        rect.left = max(8, rect.left)
+        pygame.draw.rect(surface, "#17152b", rect.inflate(12, 6), border_radius=4)
+        surface.blit(caption, rect)
+
         for index in range(3):
             angle = time * 2 + index * 2.1
             sx = cx + math.cos(angle) * (34 + index * 4)
@@ -337,23 +320,29 @@ class LevelView:
                 1 + (index == 0),
             )
 
-    def _draw_checkpoint(self, surface, checkpoint, camera, active):
-        y = round(checkpoint.y - camera)
-        x = round(checkpoint.x)
-        color = CHECKPOINT_ACTIVE if active else CHECKPOINT_IDLE
-        glow_color = (116, 215, 151) if active else (155, 135, 98)
-        glow = pygame.Surface((54, 54), pygame.SRCALPHA)
-        pygame.draw.circle(
-            glow, (*glow_color, 38 if active else 18), (27, 27), 22
-        )
-        surface.blit(glow, (x - 27, y - 49))
-        pygame.draw.line(surface, (57, 43, 31), (x, y - 2), (x, y - 42), 3)
-        pygame.draw.line(surface, color, (x + 1, y - 4), (x + 1, y - 41), 1)
-        pygame.draw.polygon(
-            surface, color,
-            [(x + 2, y - 41), (x + 24, y - 34), (x + 2, y - 27)],
-        )
-        pygame.draw.circle(surface, (255, 227, 145), (x, y - 44), 3)
+    def _draw_checkpoint(self, surface, checkpoint, camera, active, current, time):
+        x, y = round(checkpoint.x), round(checkpoint.y - camera)
+        if current:
+            glow = pygame.Surface((68, 68), pygame.SRCALPHA)
+            for radius in (30, 23, 16):
+                pygame.draw.circle(glow, (255, 101, 125, 90 - radius * 2), (34, 34), radius)
+            surface.blit(glow, (x-34, y-62))
+            for i in range(3):
+                angle = time * 1.8 + i * math.tau / 3
+                surface.fill("#ffe998", (x+round(20*math.cos(angle)), y-30+round(16*math.sin(angle)), 3, 3))
+        pygame.draw.lines(surface, "#58bd78", False, [(x, y), (x-2, y-15), (x, y-32)], 3)
+        for side, h in ((-1, 10), (1, 17)):
+            pygame.draw.polygon(surface, "#429462", [(x-1, y-h), (x+side*9, y-h-2),
+                                (x+side*14, y-h-11), (x+side*4, y-h-8)])
+            pygame.draw.line(surface, "#a2e77e", (x, y-h), (x+side*11, y-h-8))
         if active:
-            label = font(10, True).render("КП", True, (10, 40, 22))
-            surface.blit(label, (x + 7, y - 39))
+            for dx, dy in ((-7, 0), (0, -6), (7, 0), (-4, 5), (4, 5)):
+                pygame.draw.circle(surface, "#951a43", (x+dx, y-33+dy), 7)
+                pygame.draw.circle(surface, "#ed3454", (x+dx, y-35+dy), 6)
+            pygame.draw.circle(surface, "#ff8293", (x, y-35), 7)
+            pygame.draw.circle(surface, "#b71944", (x+1, y-34), 5)
+            surface.fill("#ffb0ac", (x-2, y-36, 4, 3))
+        else:
+            pygame.draw.ellipse(surface, "#a32d55", (x-7, y-42, 14, 17))
+            pygame.draw.ellipse(surface, "#fc7592", (x-5, y-41, 7, 12))
+            pygame.draw.polygon(surface, "#489964", [(x-9,y-34), (x,y-28), (x+9,y-34), (x,y-23)])

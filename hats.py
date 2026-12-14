@@ -10,7 +10,7 @@ from presentation import view_class
 
 from game_config import HatDefinition
 from level import Beam, Level
-from settings import HEIGHT, WIDTH, Settings
+from settings import HAT_SPEED, HEIGHT, SPAWN_INTERVAL, WIDTH, Settings
 
 if TYPE_CHECKING:  # pragma: no cover
     from game_config import GameConfig
@@ -203,9 +203,8 @@ class HatManager(view_class("hats", "HatManagerView")):
         self.settings = settings
         self.config = config
         self.hats: list[Hat] = []
-        data = settings.difficulty_data
-        self.spawn_interval = float(data["spawn_interval"])
-        self.speed = float(data["hat_speed"])
+        self.spawn_interval = SPAWN_INTERVAL
+        self.speed = HAT_SPEED
         self.timer = 2.2
         self.variant_index = 0
         self.spawn_enabled = True

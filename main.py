@@ -20,7 +20,7 @@ from cli import apply_arguments, build_parser
 from app import App
 from presentation import HAS_VIEWS
 from audio import Audio
-from settings import FPS, HEIGHT, TITLE, WIDTH, Settings
+from settings import FPS, HEIGHT, TITLE, WIDTH, Settings, window_sizes, resolution_name
 
 
 class Window:
@@ -37,24 +37,30 @@ class Window:
         pygame.display.set_caption(TITLE)
 
     def apply_display(self) -> None:
-        size = self.settings.resolution_tuple
-        flags = pygame.FULLSCREEN if self.settings.fullscreen else 0
-        try:
-            self.screen = pygame.display.set_mode(size, flags)
-            if flags and self.screen.get_size() != size:
-                # Некоторые драйверы молча подставляют разрешение рабочего стола.
-                self.screen = pygame.display.set_mode(size)
-                self.settings.fullscreen = False
-        except pygame.error:
-            self.settings.fullscreen = False
+        desktop = pygame.display.get_desktop_sizes()[0]
+        if self.settings.fullscreen:
+            try:
+                # Полноэкранный режим работает в родном разрешении монитора.
+                self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+            except pygame.error:
+                self.screen = pygame.display.set_mode(desktop, pygame.NOFRAME)
+                pygame.display.set_window_position((0, 0))
+        else:
+            size = self.settings.resolution_tuple
+            choices = window_sizes(desktop)
+            if size not in choices:
+                size = choices[-1]
+                self.settings.resolution = resolution_name(size)
             try:
                 self.screen = pygame.display.set_mode(size)
             except pygame.error:
                 self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
                 self.settings.resolution = f"{WIDTH}x{HEIGHT}"
+            pygame.display.set_window_position((pygame.WINDOWPOS_CENTERED,) * 2)
         self._update_transform()
 
     def _update_transform(self) -> None:
+        self.screen = pygame.display.get_surface() or self.screen
         screen_width, screen_height = self.screen.get_size()
         self.scale = min(screen_width / WIDTH, screen_height / HEIGHT)
         destination_width = max(1, int(WIDTH * self.scale))
@@ -76,6 +82,7 @@ class Window:
 
     def present(self) -> None:
         canvas = self.canvas()
+        self.screen.fill((0, 0, 0))
         if self.destination == (WIDTH, HEIGHT):
             self.screen.blit(canvas, self.offset)
         else:
@@ -91,7 +98,6 @@ class Window:
                 source = pygame.transform.scale(canvas, size, self._pixels)
             scaled = (source if source.get_size() == self.destination else
                       pygame.transform.smoothscale(source, self.destination))
-            self.screen.fill((0, 0, 0))
             self.screen.blit(scaled, self.offset)
         pygame.display.flip()
 

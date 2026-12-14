@@ -2,4 +2,4 @@
 name = "don-kong"
 version = "0.2.0"
 requires-python = ">=3.10"
-dependencies = ["pygame-ce>=2.5,<3"]
+dependencies = ["pygame-ce>=2.5.8,<3"]

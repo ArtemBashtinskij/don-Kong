@@ -14,7 +14,8 @@ from game_config import GameConfig, HatDefinition
 from hats import EFFECT_NAMES, SHAPE_NAMES
 from views.hats import hat_sprite
 from views.powerups import draw_powerup_icon
-from settings import DIFFICULTIES, HEIGHT, WIDTH, Settings
+from checkpoint_cat import draw_cat
+from settings import HEIGHT, WIDTH, Settings
 
 if TYPE_CHECKING:  # pragma: no cover
     from game import Game
@@ -202,33 +203,6 @@ def draw_hat_icon(
     surface.blit(sprite, (x, y))
 
 
-def draw_golden_hat(surface: pygame.Surface, x: int, y: int, scale: float = 1.0) -> None:
-    """Большая золотая шляпа для победного экрана."""
-    w = int(52 * scale)
-    h = int(32 * scale)
-    pygame.draw.ellipse(surface, (151, 99, 34), (x - w // 2, y + 4, w, h // 2))
-    pygame.draw.ellipse(surface, GOLD, (x - w // 2, y, w, h // 2))
-    crown = [
-        (x - int(14 * scale), y + h // 2),
-        (x - int(11 * scale), y - h // 2),
-        (x + int(10 * scale), y - h // 2),
-        (x + int(14 * scale), y + h // 2),
-    ]
-    pygame.draw.polygon(surface, GOLD, crown)
-    pygame.draw.polygon(
-        surface,
-        GOLD_LIGHT,
-        [
-            (x - int(4 * scale), y - int(12 * scale)),
-            (x + int(8 * scale), y - int(12 * scale)),
-            (x + int(10 * scale), y + int(3 * scale)),
-            (x + int(2 * scale), y + int(3 * scale)),
-        ],
-    )
-    pygame.draw.line(surface, (127, 77, 27), (x - int(12 * scale), y + int(8 * scale)), (x + int(12 * scale), y + int(8 * scale)), max(1, int(3 * scale)))
-
-
-# --------------------------------------------------------------- background
 class MenuBackdrop:
     def __init__(self, config: GameConfig) -> None:
         self.config = config
@@ -442,14 +416,14 @@ class MainMenu:
         pygame.draw.circle(surface, GOLD, (68, 203), 3)
         draw_text(
             surface,
-            "Шляпы спускаются. Ты — поднимаешься.",
+            "Спаси кошку Вито Корлеоне!",
             15,
             (205, 203, 187),
             (68, 216),
         )
         draw_text(
             surface,
-            "100 метров · ловушки · чекпоинты",
+            "100 метров · ловушки · розы",
             12,
             MUTED,
             (69, 240),
@@ -737,13 +711,13 @@ class CatalogMenu:
 
 class SettingsMenu:
     ROWS = (
-        ("resolution", "Разрешение"),
+        ("resolution", "Размер окна"),
         ("fullscreen", "Полный экран"),
         ("sound", "Звуки"),
         ("volume", "Громкость звуков"),
         ("music", "Музыка"),
         ("music_volume", "Громкость музыки"),
-        ("difficulty", "Сложность"),
+        ("import_music", "Добавить свою музыку"),
         ("show_fps", "Показывать FPS"),
         ("back", "Назад в меню"),
     )
@@ -788,8 +762,6 @@ class SettingsMenu:
             return "Вкл" if self.settings.music_enabled else "Выкл"
         if key == "music_volume":
             return f"{round(self.settings.music_volume * 100)}%"
-        if key == "difficulty":
-            return str(DIFFICULTIES[self.settings.difficulty]["label"])
         if key == "show_fps":
             return "Вкл" if self.settings.show_fps else "Выкл"
         return ""
@@ -806,12 +778,14 @@ class SettingsMenu:
 
     def _adjust(self, index: int, direction: int) -> str | None:
         key = self.ROWS[index][0]
+        if key == "import_music":
+            return None
         if key == "back":
             self.sound("select")
             return "back"
 
         if key == "resolution":
-            self.settings.cycle_resolution(direction)
+            self.settings.cycle_resolution(direction, pygame.display.get_desktop_sizes()[0])
         elif key in {"fullscreen", "sound", "music", "show_fps"}:
             if direction > 0 and not getattr(
                 self.settings,
@@ -837,8 +811,6 @@ class SettingsMenu:
             self.settings.adjust_volume(direction)
         elif key == "music_volume":
             self.settings.adjust_music_volume(direction)
-        elif key == "difficulty":
-            self.settings.cycle_difficulty(direction)
 
         self.on_change(key)
         self.sound("select")
@@ -846,6 +818,8 @@ class SettingsMenu:
 
     def _activate(self, index: int) -> str | None:
         key = self.ROWS[index][0]
+        if key == "import_music":
+            return "import_music"
         if key == "back":
             self.sound("select")
             return "back"
@@ -890,8 +864,8 @@ class SettingsMenu:
                 self.selected = index
                 rect = self.row_rects[index]
                 key = self.ROWS[index][0]
-                if key == "back":
-                    return self._adjust(index, 1)
+                if key in {"back", "import_music"}:
+                    return self._activate(index)
                 if event.pos[0] < rect.right - 220:
                     return self._activate(index)
                 direction = -1 if event.pos[0] < rect.right - 110 else 1
@@ -933,7 +907,7 @@ class SettingsMenu:
         for index, (key, label) in enumerate(self.ROWS):
             rect = self.row_rects[index]
             selected = index == self.selected
-            if key == "back":
+            if key in {"back", "import_music"}:
                 draw_menu_button(surface, rect, label, index, selected, self.time, compact=True)
                 continue
             if selected:
@@ -1024,7 +998,7 @@ class ControlsMenu:
         )
         draw_text(
             surface,
-            "Поднимись на 100 метров и забери золотую шляпу",
+            "Поднимись на 100 метров и спаси кошку Вито Корлеоне!",
             14,
             MUTED,
             (self.panel.centerx, 124),
@@ -1072,10 +1046,10 @@ class ControlsMenu:
             border=1,
             border_color=GOLD_DARK,
         )
-        draw_golden_hat(surface, goal_rect.x + 38, goal_rect.y + 29, 0.72)
+        draw_cat(surface, goal_rect.x + 38, goal_rect.y + 48, self.time)
         draw_text(
             surface,
-            "ЦЕЛЬ: золотая шляпа на самом верху башни.",
+            "Спаси кошку Вито Корлеоне на вершине башни!",
             14,
             GOLD_LIGHT,
             (goal_rect.x + 72, goal_rect.y + 10),
@@ -1084,7 +1058,7 @@ class ControlsMenu:
         jump_score = self.config.jump_over_hat_score if self.config else 100
         draw_text(
             surface,
-            f"Прыжок над шляпой: +{jump_score}. Чекпоинты сохраняют прогресс.",
+            f"Прыжок над шляпой: +{jump_score}. Розы сохраняют прогресс.",
             12,
             (202, 196, 181),
             (goal_rect.x + 72, goal_rect.y + 34),
@@ -1211,7 +1185,6 @@ class EndMenu:
         won: bool,
         score: int,
         elapsed: float,
-        difficulty: str,
         sound: Callable[[str], None],
         *,
         destroyed: int = 0,
@@ -1222,7 +1195,6 @@ class EndMenu:
         self.won = won
         self.score = score
         self.elapsed = elapsed
-        self.difficulty = difficulty
         self.sound = sound
         self.destroyed = destroyed
         self.jumped = jumped
@@ -1278,10 +1250,10 @@ class EndMenu:
         pygame.draw.rect(surface, accent, (137, 55, 526, 490), 2, border_radius=22)
         label(surface, "ВЕРШИНА ВЗЯТА" if self.won else "ИГРА ОКОНЧЕНА",
               109, 39, accent, True)
-        label(surface, "Золотая шляпа твоя!" if self.won else "Башня ждёт новой попытки",
+        label(surface, "Кошка Вито Корлеоне спасена!" if self.won else "Башня ждёт новой попытки",
               162, 16, CREAM)
         label(surface, f"{self.score:,}".replace(",", " ") + " очков", 218, 37, CREAM)
-        label(surface, f"{self._format_time(self.elapsed)}   /   {DIFFICULTIES[self.difficulty]['label']}",
+        label(surface, f"Время   {self._format_time(self.elapsed)}",
               264, 16, accent)
         label(surface, f"Разбито шляп   {self.destroyed}     •     Перепрыгнуто   {self.jumped}",
               300, 15, CREAM)
@@ -1397,7 +1369,7 @@ class HUD:
         if game.elapsed < 9.0 and game.state == "playing":
             fade = min(1.0, (9.0 - game.elapsed) / 1.5)
             hint = (
-                "Цель: поднимись на 100 метров к золотой шляпе. "
+                "Спаси кошку Вито Корлеоне на вершине! "
                 f"Осторожно: ловушки и урон −{self.config.damage_penalty}."
             )
             draw_text(

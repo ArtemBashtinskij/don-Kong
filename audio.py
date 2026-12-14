@@ -15,7 +15,7 @@ from array import array
 import pygame
 
 from settings import Settings
-from soundtrack import SOURCE, from_recording
+from soundtrack import SOURCE, from_recording, split_music
 
 
 class Audio:
@@ -40,7 +40,7 @@ class Audio:
 
         self.sounds = self._build_sounds()
         folder = Path(__file__).resolve().parent / "custom" / "music"
-        for name in (SOURCE, "Smooth Criminal.mp3", "smooth_criminal.mp3"):
+        for name in ("selected.audio", SOURCE, "Smooth Criminal.mp3", "smooth_criminal.mp3"):
             self.loops = from_recording(folder / name)
             if self.loops:
                 break
@@ -273,28 +273,30 @@ class Audio:
         sound.play()
 
     def import_recording(self, filename: str, scene: str) -> str:
-        """Подключить исходный MP3, не перезаписывая существующие файлы."""
+        """Сначала проверить запись, затем атомарно заменить локальную копию."""
         if not self.available:
             return "Аудиоустройство недоступно"
         source = Path(filename)
-        loops = from_recording(source)
-        if not loops:
-            return "Для нарезки нужен исходный MP3 Smooth Criminal"
-        target = Path(__file__).parent / "custom" / "music" / SOURCE
+        if source.suffix.lower() not in {".mp3", ".ogg", ".wav"}:
+            return "Выберите MP3, OGG или WAV"
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
             data = source.read_bytes()
-            if target.exists():
-                if target.read_bytes() != data:
-                    return "В папке музыки уже есть другой файл с этим именем"
-            else:
-                with target.open("xb") as file:
-                    file.write(data)
+            loops = split_music(data)
+        except (OSError, pygame.error, ValueError, MemoryError):
+            return "Не удалось открыть музыку. Нужно хотя бы 3 секунды звука."
+        folder = Path(__file__).resolve().parent / "custom" / "music"
+        temp = folder / "selected.tmp"
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            temp.write_bytes(data)
+            temp.replace(folder / "selected.audio")
         except OSError:
             return "Не удалось сохранить файл в custom/music"
         self.loops = loops
         self.scene_music(scene)
-        return "Smooth Criminal   •   Три фрагмента готовы"
+        if not self.settings.music_enabled:
+            return "Трек добавлен. Включите музыку в настройках."
+        return "Музыка заменена   •   Три фрагмента готовы"
 
     def scene_music(self, scene: str) -> None:
         if not self.loops:

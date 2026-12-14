@@ -127,7 +127,7 @@ class Level(view_class("level", "LevelView")):
         self.goal_x = self.top_beam.x1 + 45.0
         self.goal_y = self.top_beam.y_at(self.goal_x)
         self.goal_rect = pygame.Rect(
-            round(self.goal_x - 25), round(self.goal_y - 48), 50, 48
+            round(self.goal_x - 18), round(self.goal_y - 38), 36, 32
         )
 
         self.spikes: list[Spikes] = []
