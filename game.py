@@ -17,7 +17,7 @@ from presentation import animator
 from level import Level
 from player import Player
 from powerups import PowerupManager
-from settings import Settings
+from settings import START_LIVES, Settings
 
 
 @dataclass
@@ -96,8 +96,7 @@ class Game(view_class("game", "GameView")):
         return self.score_points
 
     def start_new_game(self) -> None:
-        data = self.settings.difficulty_data
-        self.lives = int(data["lives"])
+        self.lives = START_LIVES
         self.score_points = 0
         self.elapsed = 0.0
         self.intro_time = 0.0

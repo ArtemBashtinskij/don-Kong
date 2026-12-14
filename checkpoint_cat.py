@@ -1,4 +1,4 @@
-"""Рыжая кошка отмечает текущую точку возрождения."""
+"""Кошка Вито Корлеоне ждёт на вершине башни."""
 
 import math
 
@@ -37,7 +37,13 @@ def draw_cat(surface: pygame.Surface, x: int, y: int, time: float) -> None:
     surface.fill(dark, (x - 1, y - 14, 2, 2))
 
 
-
 def draw_goal_cat(surface, x, y, time):
-    sprite = custom_sprite("goal_cat.png", (40, 40)) or pixel_sprite("Cat/Cat.png", 40)
+    """Показывает кошку на вершине и в справке, поддерживает прежний cat.png."""
+    sprite = custom_sprite("goal_cat.png", (40, 40)) or custom_sprite("cat.png", (40, 40))
+    if sprite is None:
+        try:
+            sprite = pixel_sprite("Cat/Cat.png", 40)
+        except (OSError, pygame.error):
+            draw_cat(surface, x, y, time)
+            return
     surface.blit(sprite, sprite.get_rect(midbottom=(x, y)))

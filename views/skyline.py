@@ -77,7 +77,7 @@ def title_screen(surface, time):
     surface.blit(image, image.get_rect(center=(400, 139+round(5*math.sin(time*2)))))
     label(surface, "DON KONG", 278, 86, "#ffe8ac", True)
     label(surface, "Ш Л Я П Н А Я   Л И Х О Р А Д К А", 352, 19, "#fff0ce", True)
-    label(surface, "Поднимись на 100 метров и спаси кота", 414, 16, "#c8e1eb")
+    label(surface, "Поднимись на 100 метров и спаси кошку Вито Корлеоне!", 414, 16, "#c8e1eb")
     from gui import tile
     tile(surface, pygame.Rect(228, 470, 344, 54), "#ffcb68", "#fff2ad", "#bd552f")
     label(surface, "ENTER   /   НАЧАТЬ", 497, 20, "#12172c")

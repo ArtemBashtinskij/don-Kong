@@ -50,7 +50,10 @@ class GameplayTests(unittest.TestCase):
 
     @patch("app.save_result")
     def test_win(self, save):
-        self.game._win()
+        self.game.player.x = self.game.level.goal_x
+        self.game.player.y = self.game.level.goal_y
+        self.game.player.on_ground = True
+        self.game.hats.clear()
         self.app.update(0.1)
         self.assertEqual(save.call_args.args[0]["outcome"], "won")
 

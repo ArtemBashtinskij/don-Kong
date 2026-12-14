@@ -45,3 +45,27 @@ class SpriteTests(unittest.TestCase):
                 poses.append(surface.get_bounding_rect())
             self.assertLess(poses[0].top, poses[1].top)
             self.assertGreater(facing * (poses[1].centerx - 64), 0)
+
+    def test_all_player_frames_face_both_ways(self):
+        from unittest.mock import patch
+
+        player = Player(48, 70)
+        player.invulnerable = 0
+        with patch("views.player.custom_sprite", return_value=None):
+            for frame in range(1, 13):
+                player.climbing = frame >= 6
+                with self.subTest(frame=frame), patch.object(
+                    player, "_animation_frame", return_value=("climb" if player.climbing else "walk", frame)
+                ):
+                    original = pixel_sprite(f"Carleone/Carleone{frame}.png", 40)
+                    for facing in (1, -1):
+                        player.facing = facing
+                        screen = pygame.Surface((96, 96), pygame.SRCALPHA)
+                        player.draw(screen)
+                        expected = original if facing == 1 else pygame.transform.flip(original, True, False)
+                        # Сравниваем кадр выше тени под ногами.
+                        reference = pygame.Surface((40, 37), pygame.SRCALPHA)
+                        reference.blit(expected, (0, 0))
+                        actual = screen.subsurface((28, 30, 40, 37))
+                        self.assertTrue(pygame.image.tobytes(actual, "RGBA") ==
+                                        pygame.image.tobytes(reference, "RGBA"))

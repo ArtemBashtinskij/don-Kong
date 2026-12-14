@@ -68,7 +68,7 @@ class MediaTests(unittest.TestCase):
         app.handle_event(enter)
         self.assertEqual(app.mode, "menu")
         for won in (True, False):
-            menu = EndMenu(won, 1000, 20, "normal", Mock())
+            menu = EndMenu(won, 1000, 20, Mock())
             menu.draw(self.screen)
             self.assertEqual(menu.handle_event(enter), "restart")
             self.assertEqual(menu.handle_event(pygame.event.Event(

@@ -44,10 +44,11 @@ CUSTOM = ROOT_DIR / "custom"
 @lru_cache(maxsize=96)
 def pixel_sprite(name: str, size: int, mirror: bool = False) -> pygame.Surface:
     """Масштабирует пиксельные кадры без сглаживания и убирает фон палитры."""
+    if mirror:
+        # Отражаем готовый кадр, чтобы округление масштаба не смещало пиксели.
+        return pygame.transform.flip(pixel_sprite(name, size), True, False)
     image = pygame.image.load(str(SPRITES_DIR / name)).convert()
     image.set_colorkey((0, 45, 63))
-    if mirror:
-        image = pygame.transform.flip(image, True, False)
     return pygame.transform.scale(image, (size, size))
 
 

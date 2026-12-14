@@ -72,15 +72,48 @@ class App:
         self.audio.scene_music("menu")
 
     def settings_changed(self, key: str) -> None:
-        if key in {"resolution", "fullscreen"}:
-            requested = self.settings.fullscreen
+        if key == "fullscreen" or (key == "resolution" and not self.settings.fullscreen):
             self.window.apply_display()
-            if requested and not self.settings.fullscreen:
-                self.message = "Режим недоступен на этом экране. Включено окно."
-                self.message_time = 4.0
+        if key == "resolution" and self.settings.fullscreen:
+            self.message = "Размер окна применится после выхода из полного экрана (F11)"
+            self.message_time = 3.0
         self.settings.save()
         if key in {"sound", "volume", "music", "music_volume"}:
             self.audio.apply_settings()
+
+    def _choose_music(self):
+        try:
+            import tkinter as tk
+            from tkinter import filedialog
+        except ImportError:
+            self.message = "Перетащите файл в окно игры. Tkinter недоступен."
+            self.message_time = 5
+            return
+        fullscreen = self.settings.fullscreen
+        try:
+            if fullscreen:
+                self.settings.fullscreen = False
+                self.window.apply_display()
+            root = tk.Tk()
+            try:
+                root.withdraw()
+                root.attributes("-topmost", True)
+                filename = filedialog.askopenfilename(
+                    parent=root, title="Добавить свою музыку",
+                    filetypes=[("Музыка", "*.mp3 *.ogg *.wav"), ("Все файлы", "*")])
+            finally:
+                root.destroy()
+        except tk.TclError:
+            self.message = "Диалог недоступен. Перетащите файл в окно игры."
+            self.message_time = 5
+            return
+        finally:
+            if fullscreen:
+                self.settings.fullscreen = True
+                self.window.apply_display()
+        if filename:
+            self.message = self.audio.import_recording(filename, "menu")
+            self.message_time = 4
 
     # ----------------------------------------------------------------- events
     def handle_event(self, event: pygame.event.Event) -> None:
@@ -108,7 +141,9 @@ class App:
 
         if self.mode == "settings":
             action = self.settings_menu.handle_event(event)
-            if action == "back":
+            if action == "import_music":
+                self._choose_music()
+            elif action == "back":
                 self.settings.save()
                 self.mode = "menu"
             return
@@ -227,7 +262,6 @@ class App:
                     won=self.game.state == "won",
                     score=self.game.score,
                     elapsed=self.game.elapsed,
-                    difficulty=self.settings.difficulty,
                     sound=self.audio.play,
                     destroyed=self.game.hats_destroyed,
                     jumped=self.game.hats_jumped,
@@ -242,7 +276,7 @@ class App:
         self.result_saved = True
         result = make_result(
             player=self.player_name,
-            difficulty=self.settings.difficulty,
+            difficulty="normal",
             state=self.game.state,
             score=self.game.score,
             elapsed=self.game.elapsed,

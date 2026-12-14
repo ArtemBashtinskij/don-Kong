@@ -39,11 +39,22 @@ class MovementTests(unittest.TestCase):
             frames.append(pygame.image.tobytes(frame, "RGBA"))
         self.assertNotEqual(*frames)
 
-    @patch("views.level.draw_cat")
-    def test_cat_follows_checkpoint(self, cat):
+    @patch("views.level.draw_goal_cat")
+    def test_cat_only_at_summit(self, cat):
         level = Level(load_game_config())
-        for point in level.checkpoint_list:
-            cat.reset_mock()
-            level.draw(pygame.display.get_surface(), 1, point.y - 300, point.index)
-            cat.assert_called_once()
-            self.assertAlmostEqual(cat.call_args.args[2], 300, delta=10)
+        screen = pygame.display.get_surface()
+        level.draw(screen, 1, level.max_camera)
+        cat.assert_not_called()
+        level.draw(screen, 1, 0)
+        cat.assert_called_once()
+        self.assertTrue(level.goal_rect.collidepoint(*cat.call_args.args[1:3]))
+
+    def test_rose_changes_after_activation(self):
+        level = Level(load_game_config())
+        point = level.checkpoint_list[1]
+        images = set()
+        for active, current in ((False, False), (True, False), (True, True)):
+            frame = pygame.Surface((800, 100))
+            level._draw_checkpoint(frame, point, point.y-70, active, current, 1)
+            images.add(pygame.image.tobytes(frame, "RGB"))
+        self.assertEqual(len(images), 3)

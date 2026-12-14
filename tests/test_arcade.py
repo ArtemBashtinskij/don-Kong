@@ -23,7 +23,8 @@ class ArcadeTests(unittest.TestCase):
     def test_font(self):
         self.assertTrue(all(arcade(16).metrics("ИГРАТЬНАСТРОЙКИЁ")))
 
-    def test_resolution_arrows(self):
+    @patch("pygame.display.get_desktop_sizes", return_value=[(1920, 1080)])
+    def test_resolution_arrows(self, _sizes):
         settings = Settings()
         window = Window(settings)
         app = App(window, settings, Mock())
@@ -37,25 +38,31 @@ class ArcadeTests(unittest.TestCase):
                 self.assertEqual(window.to_virtual(window.screen.get_rect().center), (400, 300))
 
     def test_fullscreen_resolution(self):
-        window = Window(Settings(resolution="1280x720"))
+        window = Window(Settings(resolution="960x720"))
         window.settings.fullscreen = True
-        with patch("pygame.display.set_mode", return_value=pygame.Surface((1280, 720))) as mode:
+        real_mode = pygame.display.set_mode
+        with patch("pygame.display.set_mode", wraps=real_mode) as mode:
             window.apply_display()
-            mode.assert_called_once_with((1280, 720), pygame.FULLSCREEN)
-        self.assertEqual(window.offset, (160, 0))
+            mode.assert_called_once_with((0, 0), pygame.FULLSCREEN)
+        self.assertEqual(window.screen.get_size(), pygame.display.get_desktop_sizes()[0])
+        window.settings.fullscreen = False
+        window.apply_display()
+        self.assertEqual(window.screen.get_size(), (960, 720))
+        self.assertEqual(window.offset, (0, 0))
 
     def test_unsupported_mode(self):
         settings = Settings()
         window = Window(settings)
         app = App(window, settings, Mock())
         settings.fullscreen = True
+        desktop = pygame.display.get_desktop_sizes()[0]
         with patch("pygame.display.set_mode", side_effect=[
-                pygame.error("unsupported"), pygame.Surface((1024, 768))]) as mode, \
+                pygame.error("unsupported"), pygame.Surface(desktop)]) as mode, \
                 patch.object(settings, "save") as save:
             app.settings_changed("fullscreen")
             self.assertEqual(mode.call_args_list, [
-                call((1024, 768), pygame.FULLSCREEN), call((1024, 768))])
-            self.assertFalse(settings.fullscreen)
+                call((0, 0), pygame.FULLSCREEN), call(desktop, pygame.NOFRAME)])
+            self.assertTrue(settings.fullscreen)
             save.assert_called_once()
 
     def test_crossfade_stereo(self):

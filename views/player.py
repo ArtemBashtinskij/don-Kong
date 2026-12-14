@@ -20,7 +20,7 @@ class PlayerView:
         pose, frame = self._animation_frame()
         sprite = custom_sprite(f"player/{pose}.png", (32, 42)) or custom_sprite("player.png", (32, 42))
         if sprite is None:
-            sprite = pixel_sprite(f"Carleone/Carleone{frame}.png", 40, facing < 0 and not self.climbing)
+            sprite = pixel_sprite(f"Carleone/Carleone{frame}.png", 40, facing < 0)
         elif facing < 0:
             sprite = pygame.transform.flip(sprite, True, False)
         surface.blit(sprite, sprite.get_rect(midbottom=(x, y)))
