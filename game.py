@@ -494,7 +494,8 @@ class Game(view_class("game", "GameView")):
         self.damage_taken += 1
         self.score_points -= self.config.damage_penalty
         self.hit_flash = 0.4
-        self.audio.play("hit")
+        if self.lives > 0:
+            self.audio.play("hit")
         self._add_stars(self.player.x, self.player.y - 22)
         penalty = (
             f"-{self.config.damage_penalty}"
@@ -511,8 +512,8 @@ class Game(view_class("game", "GameView")):
                     (255, 116, 109),
                 )
             self.kong.set_laughing()
+            self.audio.stop_music()
             self.audio.play("game_over")
-            self.audio.play("laugh")
             return
 
         self._clear_effects()

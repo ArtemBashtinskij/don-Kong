@@ -1,7 +1,6 @@
 """Небольшой синтезатор звуков и фоновой музыки.
 
-Внешних аудиофайлов нет: все эффекты генерируются при запуске. Это
-избавляет от лишних ресурсов и позволяет игре работать на любой машине.
+При недоступности MP3 поражения используется синтезированный сигнал.
 Если аудиоустройство недоступно, игра просто продолжает работать без звука.
 """
 
@@ -151,12 +150,16 @@ class Audio:
                 0.3,
             )
         )
-        bank["game_over"] = self._frames(
-            self._sequence(
-                [(392, 0.16, "triangle"), (330, 0.16, "triangle"), (262, 0.2, "triangle"), (175, 0.4, "sine")],
-                0.3,
+        try:
+            path = Path(__file__).resolve().parent / "sounds" / "game_over.mp3"
+            bank["game_over"] = pygame.mixer.Sound(file=str(path))
+        except (OSError, pygame.error):
+            bank["game_over"] = self._frames(
+                self._sequence(
+                    [(392, 0.16, "triangle"), (330, 0.16, "triangle"), (262, 0.2, "triangle"), (175, 0.4, "sine")],
+                    0.3,
+                )
             )
-        )
         bank["win"] = self._frames(
             self._sequence(
                 [
@@ -299,6 +302,11 @@ class Audio:
         return "Музыка заменена   •   Три фрагмента готовы"
 
     def scene_music(self, scene: str) -> None:
+        if scene == "defeat":
+            self.stop_music()
+            return
+        if scene in ("game", "menu") and self.available:
+            self.sounds["game_over"].stop()
         if not self.loops:
             if scene == "result":
                 self.stop_music()

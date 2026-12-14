@@ -40,13 +40,23 @@ class GameplayTests(unittest.TestCase):
     def test_final_hit(self, save):
         self.game.lives = 1
         self.game._damage()
-        self.game.audio.play.assert_any_call("laugh")
-        self.game.audio.play.assert_any_call("game_over")
+        self.game.audio.stop_music.assert_called_once()
         for _ in range(60):
             self.app.update(1 / 60)
         save.assert_called_once()
         self.assertEqual(save.call_args.args[0]["outcome"], "game_over")
+        self.game.audio.play.assert_called_once_with("game_over")
         self.assertIsNotNone(self.app.end_menu)
+        self.game.audio.scene_music.assert_not_called()
+        self.app.start_game()
+        self.app.audio.scene_music.assert_called_once_with("game")
+
+    def test_nonfinal_hit_keeps_music(self):
+        self.game.lives = 2
+        self.game._damage()
+        self.game.audio.stop_music.assert_not_called()
+        self.game.audio.play.assert_any_call("hit")
+        self.assertNotIn(("game_over",), [call.args for call in self.game.audio.play.call_args_list])
 
     @patch("app.save_result")
     def test_win(self, save):
