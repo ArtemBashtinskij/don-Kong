@@ -128,7 +128,12 @@ class Player(view_class("player", "PlayerView")):
             self.jumping = True
             self.events.append("jump")
 
-        if self.on_ground and (up or down):
+        # После прыжка с лестницы не цепляемся за неё снова, пока
+        # игрок не отпустит «вверх» или не отлетит в сторону.
+        if self.ladder and (not up or abs(self.x - self.ladder.x) > self.LADDER_SNAP):
+            self.ladder = None
+        grab = self.jumping and up and not down and not jump_requested
+        if (self.on_ground and (up or down)) or grab:
             ladder = self._ladder_for_entry(level, up, down)
             if ladder is not None:
                 self.climbing = True
@@ -170,6 +175,7 @@ class Player(view_class("player", "PlayerView")):
             self._resolve_landing(beam, old_y)
 
         if self.on_ground:
+            self.ladder = None
             self.jumping = False
         if self.on_ground and not was_ground and self.vy >= 0:
             self.events.append("land")
@@ -181,6 +187,10 @@ class Player(view_class("player", "PlayerView")):
     def _ladder_for_entry(self, level: Level, up: bool, down: bool) -> Ladder | None:
         for ladder in level.ladders:
             if abs(self.x - ladder.x) > self.LADDER_SNAP:
+                continue
+            if not self.on_ground:
+                if ladder is not self.ladder and ladder.top < self.y < ladder.bottom:
+                    return ladder
                 continue
             if up and abs(self.y - ladder.bottom) <= 3.0:
                 return ladder
